@@ -81,6 +81,45 @@ class RegistrationViewTests(TestCase):
         self.assertContains(login_response, f'href="{reverse("register")}"')
 
 
+class AuthenticationViewTests(TestCase):
+    def setUp(self):
+        self.user = get_user_model().objects.create_user(
+            username='authuser',
+            email='auth@example.com',
+            password='Auth!Safe2026',
+        )
+
+    def test_valid_credentials_log_user_in_and_redirect_to_profile(self):
+        response = self.client.post(
+            reverse('login'),
+            {'username': 'authuser', 'password': 'Auth!Safe2026'},
+            follow=True,
+        )
+
+        self.assertEqual(response.redirect_chain, [(reverse('profile'), 302)])
+        self.assertTrue(response.context['user'].is_authenticated)
+        self.assertEqual(response.context['user'].pk, self.user.pk)
+
+    def test_invalid_credentials_show_an_error(self):
+        response = self.client.post(
+            reverse('login'),
+            {'username': 'authuser', 'password': 'wrong-password'},
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'Please enter a correct username and password.')
+        self.assertFalse(response.context['user'].is_authenticated)
+
+    def test_logout_ends_the_user_session(self):
+        self.client.force_login(self.user)
+
+        response = self.client.post(reverse('logout'), follow=True)
+
+        self.assertEqual(response.redirect_chain, [(reverse('login'), 302)])
+        self.assertFalse(response.context['user'].is_authenticated)
+        self.assertNotIn('_auth_user_id', self.client.session)
+
+
 class UserProfileViewTests(TestCase):
     def setUp(self):
         self.user = get_user_model().objects.create_user(
