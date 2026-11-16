@@ -2,10 +2,25 @@ from django.contrib import messages
 from django.contrib.auth import login
 from django.contrib.auth.decorators import login_required
 from django.db import transaction
+from django.contrib.auth.views import LoginView
 from django.shortcuts import redirect, render
+from django.urls import reverse
 
 from .forms import ProfileUserForm, RegistrationForm, UserProfileForm
 from .models import UserProfile
+
+
+def get_dashboard_url(user):
+    if user.is_superuser:
+        return 'admin_dashboard'
+    if user.is_staff:
+        return 'staff_dashboard'
+    return 'customer_dashboard'
+
+
+class RoleBasedLoginView(LoginView):
+    def get_success_url(self):
+        return reverse(get_dashboard_url(self.request.user))
 
 
 def register(request):
@@ -15,7 +30,7 @@ def register(request):
             user = form.save()
             login(request, user)
             messages.success(request, 'Your account has been created successfully.')
-            return redirect('profile')
+            return redirect('customer_dashboard')
     else:
         form = RegistrationForm()
 
@@ -43,3 +58,29 @@ def profile(request):
         'accounts/profile.html',
         {'user_form': user_form, 'profile_form': profile_form},
     )
+
+
+@login_required(login_url='login')
+def dashboard(request):
+    return redirect(get_dashboard_url(request.user))
+
+
+@login_required(login_url='login')
+def admin_dashboard(request):
+    if not request.user.is_superuser:
+        return redirect(get_dashboard_url(request.user))
+    return render(request, 'accounts/dashboard.html', {'dashboard_role': 'admin'})
+
+
+@login_required(login_url='login')
+def customer_dashboard(request):
+    if request.user.is_staff:
+        return redirect(get_dashboard_url(request.user))
+    return render(request, 'accounts/dashboard.html', {'dashboard_role': 'customer'})
+
+
+@login_required(login_url='login')
+def staff_dashboard(request):
+    if request.user.is_superuser or not request.user.is_staff:
+        return redirect(get_dashboard_url(request.user))
+    return render(request, 'accounts/dashboard.html', {'dashboard_role': 'staff'})

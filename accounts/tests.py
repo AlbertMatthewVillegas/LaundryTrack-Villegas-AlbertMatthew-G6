@@ -18,14 +18,14 @@ class RegistrationViewTests(TestCase):
             follow=True,
         )
 
-        self.assertEqual(response.redirect_chain, [(reverse('profile'), 302)])
+        self.assertEqual(response.redirect_chain, [(reverse('customer_dashboard'), 302)])
         user = get_user_model().objects.get(username='freshuser')
         self.assertEqual(user.email, 'fresh@example.com')
         self.assertTrue(user.check_password('LaundryTrack!Safe2026'))
         self.assertNotEqual(user.password, 'LaundryTrack!Safe2026')
         self.assertEqual(response.context['user'].pk, user.pk)
         self.assertTrue(response.context['user'].is_authenticated)
-        self.assertContains(response, 'Your profile')
+        self.assertContains(response, 'Customer account')
         self.assertContains(response, 'Your account has been created successfully.')
 
     def test_registration_rejects_duplicate_username_and_email(self):
@@ -89,16 +89,110 @@ class AuthenticationViewTests(TestCase):
             password='Auth!Safe2026',
         )
 
-    def test_valid_credentials_log_user_in_and_redirect_to_profile(self):
+    def test_valid_customer_credentials_redirect_to_customer_dashboard(self):
         response = self.client.post(
             reverse('login'),
             {'username': 'authuser', 'password': 'Auth!Safe2026'},
             follow=True,
         )
 
-        self.assertEqual(response.redirect_chain, [(reverse('profile'), 302)])
+        self.assertEqual(response.redirect_chain, [(reverse('customer_dashboard'), 302)])
         self.assertTrue(response.context['user'].is_authenticated)
         self.assertEqual(response.context['user'].pk, self.user.pk)
+
+    def test_valid_staff_credentials_redirect_to_staff_dashboard(self):
+        staff_user = get_user_model().objects.create_user(
+            username='staffuser',
+            email='staff@example.com',
+            password='Staff!Safe2026',
+            is_staff=True,
+        )
+
+        response = self.client.post(
+            reverse('login'),
+            {'username': staff_user.username, 'password': 'Staff!Safe2026'},
+            follow=True,
+        )
+
+        self.assertEqual(response.redirect_chain, [(reverse('staff_dashboard'), 302)])
+        self.assertContains(response, 'Staff workspace')
+
+    def test_valid_admin_credentials_redirect_to_admin_dashboard(self):
+        admin_user = get_user_model().objects.create_superuser(
+            username='adminuser',
+            email='admin@example.com',
+            password='Admin!Safe2026',
+        )
+
+        response = self.client.post(
+            reverse('login'),
+            {'username': admin_user.username, 'password': 'Admin!Safe2026'},
+            follow=True,
+        )
+
+        self.assertEqual(response.redirect_chain, [(reverse('admin_dashboard'), 302)])
+        self.assertContains(response, 'Admin workspace')
+        self.assertContains(response, f'href="{reverse("admin:index")}"')
+
+    def test_dashboard_entry_redirects_to_user_role_dashboard(self):
+        self.client.force_login(self.user)
+
+        response = self.client.get(reverse('dashboard'))
+
+        self.assertRedirects(response, reverse('customer_dashboard'))
+
+    def test_customer_cannot_open_staff_dashboard(self):
+        self.client.force_login(self.user)
+
+        response = self.client.get(reverse('staff_dashboard'))
+
+        self.assertRedirects(response, reverse('customer_dashboard'))
+
+    def test_customer_cannot_open_admin_dashboard(self):
+        self.client.force_login(self.user)
+
+        response = self.client.get(reverse('admin_dashboard'))
+
+        self.assertRedirects(response, reverse('customer_dashboard'))
+
+    def test_staff_cannot_open_customer_dashboard(self):
+        staff_user = get_user_model().objects.create_user(
+            username='staffuser',
+            email='staff@example.com',
+            password='Staff!Safe2026',
+            is_staff=True,
+        )
+        self.client.force_login(staff_user)
+
+        response = self.client.get(reverse('customer_dashboard'))
+
+        self.assertRedirects(response, reverse('staff_dashboard'))
+
+    def test_staff_cannot_open_admin_dashboard(self):
+        staff_user = get_user_model().objects.create_user(
+            username='staffuser',
+            email='staff@example.com',
+            password='Staff!Safe2026',
+            is_staff=True,
+        )
+        self.client.force_login(staff_user)
+
+        response = self.client.get(reverse('admin_dashboard'))
+
+        self.assertRedirects(response, reverse('staff_dashboard'))
+
+    def test_admin_cannot_open_staff_or_customer_dashboard(self):
+        admin_user = get_user_model().objects.create_superuser(
+            username='adminuser',
+            email='admin@example.com',
+            password='Admin!Safe2026',
+        )
+        self.client.force_login(admin_user)
+
+        for dashboard_name in ('staff_dashboard', 'customer_dashboard'):
+            with self.subTest(dashboard=dashboard_name):
+                response = self.client.get(reverse(dashboard_name))
+                self.assertRedirects(response, reverse('admin_dashboard'))
 
     def test_invalid_credentials_show_an_error(self):
         response = self.client.post(
