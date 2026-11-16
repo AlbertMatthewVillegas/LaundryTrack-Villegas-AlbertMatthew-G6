@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Your profile | LaundryTrack</title>
+    <style>
+        * { box-sizing: border-box; }
+        body {
+            min-height: 100vh;
+            margin: 0;
+            padding: 28px 20px;
+            color: #18383d;
+            background: #edf4f2;
+            font-family: "Segoe UI", sans-serif;
+        }
+        .page { width: min(100%, 980px); margin: 0 auto; }
+        header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 24px;
+        }
+        .brand { color: #174e49; font-size: 19px; font-weight: 800; text-decoration: none; }
+        .logout { border: 0; color: #52716d; background: transparent; cursor: pointer; font: inherit; font-size: 13px; font-weight: 700; }
+        .profile-layout {
+            display: grid;
+            grid-template-columns: 0.78fr 1.22fr;
+            overflow: hidden;
+            min-height: 610px;
+            border: 1px solid rgba(28, 71, 72, 0.08);
+            border-radius: 24px;
+            background: #fff;
+            box-shadow: 0 24px 70px rgba(32, 71, 68, 0.12);
+        }
+        .summary {
+            padding: 45px 36px;
+            color: #f5fbf7;
+            background: linear-gradient(145deg, #123f43, #216c61);
+        }
+        .summary-label, .eyebrow {
+            margin: 0 0 12px;
+            color: #83d2aa;
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 1.6px;
+            text-transform: uppercase;
+        }
+        .avatar {
+            display: grid;
+            width: 76px;
+            height: 76px;
+            margin: 48px 0 20px;
+            place-items: center;
+            border: 1px solid rgba(255,255,255,.35);
+            border-radius: 24px;
+            color: #174e49;
+            background: #c9efd8;
+            font-size: 30px;
+            font-weight: 800;
+        }
+        .summary h1 { margin: 0 0 5px; font-size: 26px; letter-spacing: -0.8px; }
+        .username { margin: 0; color: rgba(238,250,243,.66); font-size: 13px; }
+        .summary-detail {
+            margin-top: 30px;
+            padding-top: 20px;
+            border-top: 1px solid rgba(255,255,255,.16);
+            color: rgba(238,250,243,.84);
+            font-size: 13px;
+            line-height: 1.7;
+            overflow-wrap: anywhere;
+        }
+        .editor { align-self: center; width: min(100%, 510px); margin: 0 auto; padding: 46px 54px; }
+        .eyebrow { margin-bottom: 9px; color: #428b74; }
+        .editor h2 { margin: 0; font-size: 29px; letter-spacing: -1px; }
+        .intro { margin: 9px 0 25px; color: #718187; font-size: 13px; line-height: 1.6; }
+        .message {
+            margin: 0 0 18px;
+            padding: 11px 13px;
+            border: 1px solid #c8e8d6;
+            border-radius: 9px;
+            color: #286d50;
+            background: #f0faf4;
+            font-size: 12px;
+        }
+        .form-error, .field-error { color: #b44747; font-size: 11px; }
+        .form-error { margin-bottom: 15px; }
+        .profile-form { display: grid; gap: 16px; }
+        .field { display: grid; gap: 7px; }
+        .field label { color: #30494e; font-size: 12px; font-weight: 700; }
+        .field input {
+            width: 100%;
+            min-height: 45px;
+            padding: 0 13px;
+            border: 1px solid #dce6e4;
+            border-radius: 9px;
+            outline: none;
+            color: #1d383d;
+            background: #fbfdfc;
+            font: inherit;
+            font-size: 13px;
+        }
+        .field input:focus { border-color: #4b9d7e; box-shadow: 0 0 0 3px rgba(75,157,126,.13); }
+        .field.has-error input { border-color: #d87979; }
+        .actions { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin-top: 5px; }
+        .save {
+            min-height: 46px;
+            padding: 0 20px;
+            border: 0;
+            border-radius: 9px;
+            color: #fff;
+            background: linear-gradient(105deg, #236c5d, #388c6d);
+            cursor: pointer;
+            font: inherit;
+            font-size: 13px;
+            font-weight: 700;
+        }
+        .username-note { color: #899698; font-size: 10px; }
+        @media (max-width: 700px) {
+            body { padding: 14px; }
+            .profile-layout { grid-template-columns: 1fr; }
+            .summary { padding: 28px; }
+            .avatar { width: 60px; height: 60px; margin: 24px 0 14px; border-radius: 19px; font-size: 24px; }
+            .summary-detail { margin-top: 17px; padding-top: 13px; }
+            .editor { padding: 32px 26px; }
+        }
+    </style>
+</head>
+<body>
+    <main class="page">
+        <header>
+            <a class="brand" href="{% url 'profile' %}">LaundryTrack</a>
+            <form method="post" action="{% url 'logout' %}">
+                {% csrf_token %}
+                <button class="logout" type="submit">Sign out</button>
+            </form>
+        </header>
+
+        <div class="profile-layout">
+            <aside class="summary">
+                <p class="summary-label">Your account</p>
+                <div class="avatar" aria-hidden="true">{{ user.first_name|default:user.username|first|upper }}</div>
+                <h1>{{ user.get_full_name|default:user.username }}</h1>
+                <p class="username">@{{ user.username }}</p>
+                <div class="summary-detail">
+                    <strong>Email</strong><br>{{ user.email }}<br><br>
+                    <strong>Contact</strong><br>{{ user.profile.contact_number|default:"Not added yet" }}
+                </div>
+            </aside>
+
+            <section class="editor" aria-labelledby="profile-title">
+                <p class="eyebrow">Account settings</p>
+                <h2 id="profile-title">Your profile</h2>
+                <p class="intro">Update your personal details. Your username cannot be changed here.</p>
+
+                {% if messages %}
+                    {% for message in messages %}
+                        <div class="message" role="status">{{ message }}</div>
+                    {% endfor %}
+                {% endif %}
+
+                <form method="post" class="profile-form">
+                    {% csrf_token %}
+                    {% if user_form.non_field_errors %}
+                        <div class="form-error" role="alert">{{ user_form.non_field_errors }}</div>
+                    {% endif %}
+                    {% if profile_form.non_field_errors %}
+                        <div class="form-error" role="alert">{{ profile_form.non_field_errors }}</div>
+                    {% endif %}
+
+                    {% for field in user_form %}
+                        <div class="field{% if field.errors %} has-error{% endif %}">
+                            <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+                            {{ field }}
+                            {% for error in field.errors %}<span class="field-error" role="alert">{{ error }}</span>{% endfor %}
+                        </div>
+                    {% endfor %}
+                    {% for field in profile_form %}
+                        <div class="field{% if field.errors %} has-error{% endif %}">
+                            <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+                            {{ field }}
+                            {% for error in field.errors %}<span class="field-error" role="alert">{{ error }}</span>{% endfor %}
+                        </div>
+                    {% endfor %}
+
+                    <div class="actions">
+                        <button class="save" type="submit">Save changes</button>
+                        <span class="username-note">Username: {{ user.username }}</span>
+                    </div>
+                </form>
+            </section>
+        </div>
+    </main>
+</body>
+</html>

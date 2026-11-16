@@ -446,6 +446,33 @@ body {
     font-size: 10px;
 }
 
+.switch-auth {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 45px;
+    margin-top: 12px;
+    padding: 0 16px;
+    border: 1px solid #dce6e4;
+    border-radius: 10px;
+    color: #236c5d;
+    background: #fff;
+    font-size: 12px;
+    font-weight: 700;
+    text-decoration: none;
+    transition: border-color 160ms ease, background 160ms ease;
+}
+
+.switch-auth:hover {
+    border-color: #9dcbb5;
+    background: #f5faf7;
+}
+
+.switch-auth:focus-visible {
+    outline: 3px solid rgba(48, 137, 103, 0.25);
+    outline-offset: 3px;
+}
+
 .secure-mark {
     display: inline-grid;
     width: 16px;
@@ -613,6 +640,8 @@ body {
                         <span aria-hidden="true">&rarr;</span>
                     </button>
                 </form>
+
+                <a class="switch-auth" href="{% url 'login' %}">Already have an account? Sign in</a>
 
                 <p class="form-footnote">
                     <span class="secure-mark" aria-hidden="true">&#10003;</span>

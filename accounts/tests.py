@@ -2,6 +2,8 @@ from django.contrib.auth import get_user_model
 from django.test import TestCase
 from django.urls import reverse
 
+from .models import UserProfile
+
 
 class RegistrationViewTests(TestCase):
     def test_registration_creates_user_with_hashed_password(self):
@@ -16,11 +18,14 @@ class RegistrationViewTests(TestCase):
             follow=True,
         )
 
-        self.assertEqual(response.redirect_chain, [(reverse('register'), 302)])
+        self.assertEqual(response.redirect_chain, [(reverse('profile'), 302)])
         user = get_user_model().objects.get(username='freshuser')
         self.assertEqual(user.email, 'fresh@example.com')
         self.assertTrue(user.check_password('LaundryTrack!Safe2026'))
         self.assertNotEqual(user.password, 'LaundryTrack!Safe2026')
+        self.assertEqual(response.context['user'].pk, user.pk)
+        self.assertTrue(response.context['user'].is_authenticated)
+        self.assertContains(response, 'Your profile')
         self.assertContains(response, 'Your account has been created successfully.')
 
     def test_registration_rejects_duplicate_username_and_email(self):
@@ -67,3 +72,83 @@ class RegistrationViewTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, 'This field is required.')
         self.assertEqual(get_user_model().objects.count(), 0)
+
+    def test_registration_and_login_pages_link_to_each_other(self):
+        registration_response = self.client.get(reverse('register'))
+        login_response = self.client.get(reverse('login'))
+
+        self.assertContains(registration_response, f'href="{reverse("login")}"')
+        self.assertContains(login_response, f'href="{reverse("register")}"')
+
+
+class UserProfileViewTests(TestCase):
+    def setUp(self):
+        self.user = get_user_model().objects.create_user(
+            username='profileuser',
+            email='profile@example.com',
+            first_name='Profile',
+            password='Profile!Safe2026',
+        )
+        self.other_user = get_user_model().objects.create_user(
+            username='anotheruser',
+            email='another@example.com',
+            password='Another!Safe2026',
+        )
+
+    def test_profile_requires_login(self):
+        response = self.client.get(reverse('profile'))
+
+        self.assertRedirects(
+            response,
+            f'{reverse("login")}?next={reverse("profile")}',
+        )
+        self.assertFalse(UserProfile.objects.exists())
+
+    def test_user_can_only_view_their_own_profile(self):
+        self.client.force_login(self.user)
+
+        response = self.client.get(reverse('profile'))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'profile@example.com')
+        self.assertNotContains(response, 'another@example.com')
+        self.assertTrue(UserProfile.objects.filter(user=self.user).exists())
+        self.assertFalse(UserProfile.objects.filter(user=self.other_user).exists())
+
+    def test_user_can_update_their_profile(self):
+        self.client.force_login(self.user)
+
+        response = self.client.post(
+            reverse('profile'),
+            {
+                'first_name': 'Updated',
+                'last_name': 'Member',
+                'email': 'updated@example.com',
+                'contact_number': '+1 555 0100',
+            },
+        )
+
+        self.assertRedirects(response, reverse('profile'))
+        self.user.refresh_from_db()
+        self.assertEqual(self.user.first_name, 'Updated')
+        self.assertEqual(self.user.last_name, 'Member')
+        self.assertEqual(self.user.email, 'updated@example.com')
+        self.assertEqual(self.user.profile.contact_number, '+1 555 0100')
+
+    def test_user_cannot_change_email_to_another_users_email(self):
+        self.client.force_login(self.user)
+
+        response = self.client.post(
+            reverse('profile'),
+            {
+                'first_name': 'Profile',
+                'last_name': '',
+                'email': self.other_user.email,
+                'contact_number': '',
+            },
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'An account with this email address already exists.')
+        self.user.refresh_from_db()
+        self.assertEqual(self.user.email, 'profile@example.com')
