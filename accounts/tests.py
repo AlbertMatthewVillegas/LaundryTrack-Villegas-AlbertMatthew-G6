@@ -21,6 +21,7 @@ class RegistrationViewTests(TestCase):
         self.assertEqual(response.redirect_chain, [(reverse('customer_dashboard'), 302)])
         user = get_user_model().objects.get(username='freshuser')
         self.assertEqual(user.email, 'fresh@example.com')
+        self.assertIsNone(user.role)
         self.assertTrue(user.check_password('LaundryTrack!Safe2026'))
         self.assertNotEqual(user.password, 'LaundryTrack!Safe2026')
         self.assertEqual(response.context['user'].pk, user.pk)
@@ -114,6 +115,7 @@ class AuthenticationViewTests(TestCase):
             follow=True,
         )
 
+        self.assertEqual(staff_user.role, get_user_model().Role.STAFF)
         self.assertEqual(response.redirect_chain, [(reverse('staff_dashboard'), 302)])
         self.assertContains(response, 'Staff workspace')
 
@@ -130,6 +132,7 @@ class AuthenticationViewTests(TestCase):
             follow=True,
         )
 
+        self.assertEqual(admin_user.role, get_user_model().Role.ADMIN)
         self.assertEqual(response.redirect_chain, [(reverse('admin_dashboard'), 302)])
         self.assertContains(response, 'Admin workspace')
         self.assertContains(response, f'href="{reverse("admin:index")}"')

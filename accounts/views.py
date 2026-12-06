@@ -84,3 +84,23 @@ def staff_dashboard(request):
     if request.user.is_superuser or not request.user.is_staff:
         return redirect(get_dashboard_url(request.user))
     return render(request, 'accounts/dashboard.html', {'dashboard_role': 'staff'})
+
+
+def staff_account_list(request):
+    pass
+
+
+def staff_account_create(request):
+    pass
+
+
+def staff_account_update(request, user_id):
+    pass
+
+
+def staff_account_deactivate(request, user_id):
+    pass
+
+
+def staff_password_reset(request, user_id):
+    pass

@@ -1,5 +1,32 @@
 from django.conf import settings
+from django.contrib.auth.models import AbstractUser, UserManager
 from django.db import models
+
+
+class LaundryTrackUserManager(UserManager):
+    def create_user(self, username, email=None, password=None, **extra_fields):
+        if 'role' not in extra_fields:
+            if extra_fields.get('is_superuser'):
+                extra_fields['role'] = self.model.Role.ADMIN
+            elif extra_fields.get('is_staff'):
+                extra_fields['role'] = self.model.Role.STAFF
+            else:
+                extra_fields['role'] = None
+        return super().create_user(username, email, password, **extra_fields)
+
+    def create_superuser(self, username, email=None, password=None, **extra_fields):
+        extra_fields.setdefault('role', self.model.Role.ADMIN)
+        return super().create_superuser(username, email, password, **extra_fields)
+
+
+class User(AbstractUser):
+    class Role(models.TextChoices):
+        ADMIN = 'ADMIN', 'Admin / Owner'
+        STAFF = 'STAFF', 'Counter Staff'
+
+    role = models.CharField(max_length=10, choices=Role.choices, null=True, blank=True)
+
+    objects = LaundryTrackUserManager()
 
 
 class UserProfile(models.Model):
