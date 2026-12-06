@@ -82,6 +82,18 @@ class RegistrationViewTests(TestCase):
         self.assertContains(login_response, f'href="{reverse("register")}"')
 
 
+class HomePageTests(TestCase):
+    def test_site_root_renders_the_hero_page(self):
+        response = self.client.get('/')
+
+        self.assertEqual(response.status_code, 200)
+        self.assertTemplateUsed(response, 'hero.html')
+        self.assertContains(response, 'Laundry orders,')
+        self.assertContains(response, 'under control.')
+        self.assertContains(response, f'href="{reverse("login")}"')
+        self.assertContains(response, f'href="{reverse("register")}"')
+
+
 class AuthenticationViewTests(TestCase):
     def setUp(self):
         self.user = get_user_model().objects.create_user(

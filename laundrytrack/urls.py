@@ -17,6 +17,7 @@ Including another URLconf
 from django.contrib import admin
 from django.contrib.auth.views import LogoutView
 from django.urls import path
+from django.views.generic import TemplateView
 
 from accounts.views import (
     RoleBasedLoginView,
@@ -29,6 +30,11 @@ from accounts.views import (
 )
 
 urlpatterns = [
+    path(
+        '',
+        TemplateView.as_view(template_name='hero.html'),
+        name='home',
+    ),
     path('admin/', admin.site.urls),
     path('login/', RoleBasedLoginView.as_view(template_name='accounts/login.html'), name='login'),
     path('logout/', LogoutView.as_view(next_page='login'), name='logout'),

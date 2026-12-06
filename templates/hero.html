@@ -1,0 +1,446 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f4f8f5">
+    <title>LaundryTrack | Laundry orders, under control</title>
+    <style>
+        :root {
+            color-scheme: light;
+            font-family: "Segoe UI", sans-serif;
+            color: #18383d;
+            background: #f4f8f5;
+            font-synthesis: none;
+            text-rendering: optimizeLegibility;
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            min-width: 320px;
+            min-height: 100vh;
+            margin: 0;
+            background:
+                radial-gradient(ellipse at 82% 15%, rgba(196, 230, 219, .55), transparent 32%),
+                radial-gradient(ellipse at 10% 70%, rgba(221, 237, 228, .7), transparent 28%),
+                #f4f8f5;
+        }
+
+        a { color: inherit; }
+
+        .site-shell {
+            width: min(1120px, calc(100% - 48px));
+            margin: 0 auto;
+        }
+
+        .site-header {
+            display: flex;
+            min-height: 92px;
+            align-items: center;
+            justify-content: space-between;
+            gap: 24px;
+        }
+
+        .brand {
+            display: inline-flex;
+            align-items: center;
+            gap: 11px;
+            color: #174e49;
+            font-size: 19px;
+            font-weight: 800;
+            letter-spacing: -.7px;
+            text-decoration: none;
+        }
+
+        .brand-mark {
+            display: grid;
+            width: 35px;
+            height: 35px;
+            grid-template: repeat(2, 1fr) / repeat(2, 1fr);
+            gap: 3px;
+            padding: 7px;
+            border: 1px solid #cfe5d8;
+            border-radius: 11px;
+            background: #e8f4ec;
+            transform: rotate(-7deg);
+        }
+
+        .brand-mark span { border-radius: 50%; background: #4a9b79; }
+        .brand-mark span:nth-child(2) { background: #a7d6b7; }
+        .brand-mark span:nth-child(3) { background: #78bd96; }
+        .brand-mark span:nth-child(4) { background: #c4e3ca; }
+
+        .header-actions { display: flex; align-items: center; gap: 11px; }
+
+        .button {
+            display: inline-flex;
+            min-height: 44px;
+            align-items: center;
+            justify-content: center;
+            padding: 0 17px;
+            border: 1px solid transparent;
+            border-radius: 10px;
+            font-size: 13px;
+            font-weight: 700;
+            text-decoration: none;
+            transition: transform 160ms ease, box-shadow 160ms ease, background 160ms ease;
+        }
+
+        .button:hover { transform: translateY(-1px); }
+        .button-secondary { border-color: #d7e5dc; color: #326c5b; background: rgba(255,255,255,.72); }
+        .button-primary {
+            color: #fff;
+            background: linear-gradient(110deg, #236c5d, #388c6d);
+            box-shadow: 0 8px 18px rgba(35, 108, 93, .18);
+        }
+        .button-primary:hover { box-shadow: 0 11px 22px rgba(35, 108, 93, .25); }
+        a:focus-visible { outline: 3px solid rgba(48, 137, 103, .32); outline-offset: 3px; }
+
+        .hero {
+            display: grid;
+            min-height: 610px;
+            grid-template-columns: minmax(0, .92fr) minmax(420px, 1.08fr);
+            align-items: center;
+            gap: 54px;
+            padding: 56px 0 64px;
+        }
+
+        .hero-copy { max-width: 500px; }
+
+        .eyebrow {
+            display: inline-flex;
+            align-items: center;
+            gap: 9px;
+            margin: 0 0 20px;
+            color: #43856d;
+            font-size: 11px;
+            font-weight: 800;
+            letter-spacing: 1.8px;
+            text-transform: uppercase;
+        }
+
+        .eyebrow::before {
+            width: 23px;
+            height: 2px;
+            border-radius: 2px;
+            background: #69b18c;
+            content: "";
+        }
+
+        h1 {
+            margin: 0;
+            color: #163d40;
+            font-size: clamp(44px, 6vw, 70px);
+            font-weight: 800;
+            letter-spacing: -4px;
+            line-height: 1.04;
+        }
+
+        h1 span { color: #39846b; }
+
+        .hero-description {
+            max-width: 430px;
+            margin: 23px 0 29px;
+            color: #687d7c;
+            font-size: 16px;
+            line-height: 1.8;
+        }
+
+        .hero-actions { display: flex; flex-wrap: wrap; gap: 12px; }
+        .hero-actions .button { min-height: 51px; padding: 0 21px; }
+
+        .trust-note {
+            display: flex;
+            align-items: center;
+            gap: 9px;
+            margin: 24px 0 0;
+            color: #82928e;
+            font-size: 11px;
+        }
+
+        .check {
+            display: grid;
+            width: 18px;
+            height: 18px;
+            place-items: center;
+            border-radius: 50%;
+            color: #347b5c;
+            background: #e2f2e7;
+            font-size: 11px;
+            font-weight: 800;
+        }
+
+        .visual {
+            position: relative;
+            display: grid;
+            min-height: 480px;
+            place-items: center;
+        }
+
+        .visual-glow {
+            position: absolute;
+            width: 88%;
+            height: 76%;
+            border-radius: 50%;
+            background: radial-gradient(ellipse, rgba(164, 213, 186, .42), rgba(212, 235, 220, .16) 58%, transparent 73%);
+        }
+
+        .visual-ring {
+            position: absolute;
+            width: 390px;
+            height: 390px;
+            border: 1px solid rgba(67, 140, 108, .12);
+            border-radius: 50%;
+        }
+
+        .visual-ring::before,
+        .visual-ring::after {
+            position: absolute;
+            border: 1px solid rgba(67, 140, 108, .1);
+            border-radius: 50%;
+            content: "";
+        }
+
+        .visual-ring::before { inset: 25px; }
+        .visual-ring::after { inset: 52px; }
+
+        .dashboard-card {
+            position: relative;
+            z-index: 1;
+            width: min(100%, 430px);
+            padding: 23px;
+            border: 1px solid rgba(255,255,255,.9);
+            border-radius: 22px;
+            background: rgba(255,255,255,.88);
+            box-shadow: 0 28px 75px rgba(32, 82, 66, .16);
+            backdrop-filter: blur(12px);
+            transform: rotate(-2deg);
+        }
+
+        .dashboard-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding-bottom: 17px;
+            border-bottom: 1px solid #edf2ef;
+        }
+
+        .dashboard-title { margin: 0; color: #254c4b; font-size: 14px; font-weight: 800; }
+        .dashboard-subtitle { margin: 5px 0 0; color: #94a39e; font-size: 10px; }
+        .today-chip { padding: 7px 10px; border-radius: 8px; color: #56826d; background: #eff7f0; font-size: 10px; font-weight: 700; }
+
+        .metric-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding: 17px 0; }
+        .metric {
+            padding: 14px;
+            border: 1px solid #edf2ef;
+            border-radius: 13px;
+            background: #fbfdfb;
+        }
+        .metric-label { color: #8b9b95; font-size: 10px; }
+        .metric-value { display: block; margin-top: 6px; color: #1d5550; font-size: 25px; font-weight: 800; letter-spacing: -1px; }
+        .metric-note { display: block; margin-top: 3px; color: #79a58b; font-size: 9px; }
+
+        .order-heading { display: flex; justify-content: space-between; margin: 2px 0 10px; color: #738982; font-size: 10px; font-weight: 700; }
+        .order-row {
+            display: grid;
+            grid-template-columns: 1fr auto;
+            align-items: center;
+            gap: 12px;
+            padding: 12px 0;
+            border-top: 1px solid #f0f3f1;
+        }
+        .order-number { margin: 0; color: #315553; font-size: 11px; font-weight: 800; }
+        .order-customer { margin: 4px 0 0; color: #95a29e; font-size: 9px; }
+        .status {
+            padding: 6px 9px;
+            border-radius: 7px;
+            color: #4e8a68;
+            background: #eef7ef;
+            font-size: 9px;
+            font-weight: 700;
+        }
+        .status-washing { color: #a27b40; background: #fbf4e8; }
+        .status-ready { color: #4978a0; background: #eef5fb; }
+
+        .floating-note {
+            position: absolute;
+            z-index: 2;
+            right: -3px;
+            bottom: 69px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 13px 15px;
+            border: 1px solid rgba(255,255,255,.9);
+            border-radius: 13px;
+            color: #315d4c;
+            background: #fff;
+            box-shadow: 0 14px 34px rgba(32, 82, 66, .13);
+            font-size: 10px;
+            font-weight: 700;
+            transform: rotate(3deg);
+        }
+
+        .floating-icon {
+            display: grid;
+            width: 28px;
+            height: 28px;
+            place-items: center;
+            border-radius: 9px;
+            color: #408665;
+            background: #eaf5ec;
+            font-size: 14px;
+        }
+
+        .features {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 26px;
+            padding: 25px 0 38px;
+            border-top: 1px solid #e1ebe4;
+        }
+
+        .feature { display: flex; align-items: flex-start; gap: 12px; }
+        .feature-icon {
+            display: grid;
+            width: 36px;
+            height: 36px;
+            flex: 0 0 36px;
+            place-items: center;
+            border: 1px solid #dcebe0;
+            border-radius: 11px;
+            color: #47856a;
+            background: #edf6ef;
+            font-size: 15px;
+        }
+        .feature h2 { margin: 1px 0 5px; color: #315553; font-size: 12px; }
+        .feature p { margin: 0; color: #84938e; font-size: 11px; line-height: 1.6; }
+
+        @media (max-width: 850px) {
+            .hero { min-height: auto; grid-template-columns: 1fr; gap: 10px; padding: 68px 0 50px; }
+            .hero-copy { max-width: 620px; }
+            .visual { min-height: 430px; }
+            .features { gap: 16px; }
+        }
+
+        @media (max-width: 560px) {
+            .site-shell { width: min(100% - 32px, 440px); }
+            .site-header { min-height: 76px; }
+            .brand { font-size: 17px; }
+            .header-actions { gap: 7px; }
+            .header-actions .button { min-height: 39px; padding: 0 11px; font-size: 11px; }
+            .hero { padding: 54px 0 33px; }
+            h1 { font-size: clamp(43px, 13vw, 60px); letter-spacing: -3px; }
+            .hero-description { margin: 18px 0 23px; font-size: 14px; }
+            .hero-actions .button { min-height: 47px; padding: 0 15px; font-size: 12px; }
+            .visual { min-height: 375px; margin: 0 -12px; }
+            .visual-ring { width: 300px; height: 300px; }
+            .dashboard-card { width: min(100% - 30px, 390px); padding: 17px; }
+            .floating-note { right: 6px; bottom: 35px; }
+            .features { grid-template-columns: 1fr; gap: 17px; padding-top: 22px; }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; }
+        }
+    </style>
+</head>
+<body>
+    <div class="site-shell">
+        <header class="site-header">
+            <a class="brand" href="{% url 'home' %}" aria-label="LaundryTrack home">
+                <span class="brand-mark" aria-hidden="true">
+                    <span></span><span></span><span></span><span></span>
+                </span>
+                LaundryTrack
+            </a>
+            <nav class="header-actions" aria-label="Account navigation">
+                {% if user.is_authenticated %}
+                    <a class="button button-primary" href="{% url 'dashboard' %}">Open dashboard</a>
+                {% else %}
+                    <a class="button button-secondary" href="{% url 'login' %}">Sign in</a>
+                    <a class="button button-primary" href="{% url 'register' %}">Get started</a>
+                {% endif %}
+            </nav>
+        </header>
+
+        <main>
+            <section class="hero" aria-labelledby="hero-title">
+                <div class="hero-copy">
+                    <p class="eyebrow">A clearer way to run your laundry shop</p>
+                    <h1 id="hero-title">Laundry orders,<br><span>under control.</span></h1>
+                    <p class="hero-description">
+                        Keep customer details, order progress, service prices, and payments together
+                        in one simple workspace.
+                    </p>
+                    <div class="hero-actions">
+                        {% if user.is_authenticated %}
+                            <a class="button button-primary" href="{% url 'dashboard' %}">Go to your dashboard <span aria-hidden="true">&rarr;</span></a>
+                        {% else %}
+                            <a class="button button-primary" href="{% url 'login' %}">Sign in to LaundryTrack <span aria-hidden="true">&rarr;</span></a>
+                            <a class="button button-secondary" href="{% url 'register' %}">Create an account</a>
+                        {% endif %}
+                    </div>
+                    <p class="trust-note"><span class="check" aria-hidden="true">&#10003;</span> Organized order tracking from drop-off to pickup</p>
+                </div>
+
+                <div class="visual" aria-hidden="true">
+                    <div class="visual-glow"></div>
+                    <div class="visual-ring"></div>
+                    <div class="dashboard-card">
+                        <div class="dashboard-top">
+                            <div>
+                                <p class="dashboard-title">Shop overview</p>
+                                <p class="dashboard-subtitle">A quick look at today's work</p>
+                            </div>
+                            <span class="today-chip">TODAY</span>
+                        </div>
+                        <div class="metric-row">
+                            <div class="metric">
+                                <span class="metric-label">Active orders</span>
+                                <strong class="metric-value">12</strong>
+                                <span class="metric-note">Across all stages</span>
+                            </div>
+                            <div class="metric">
+                                <span class="metric-label">Ready for pickup</span>
+                                <strong class="metric-value">04</strong>
+                                <span class="metric-note">Keep pickups in view</span>
+                            </div>
+                        </div>
+                        <div class="order-heading"><span>RECENT ORDERS</span><span>STATUS</span></div>
+                        <div class="order-row">
+                            <div><p class="order-number">LT-20261206-0042</p><p class="order-customer">Customer order</p></div>
+                            <span class="status status-washing">Washing</span>
+                        </div>
+                        <div class="order-row">
+                            <div><p class="order-number">LT-20261206-0041</p><p class="order-customer">Customer order</p></div>
+                            <span class="status status-ready">Ready</span>
+                        </div>
+                        <div class="order-row">
+                            <div><p class="order-number">LT-20261206-0040</p><p class="order-customer">Customer order</p></div>
+                            <span class="status">Received</span>
+                        </div>
+                    </div>
+                    <div class="floating-note"><span class="floating-icon" aria-hidden="true">&#10003;</span>Every order, easy to follow</div>
+                </div>
+            </section>
+
+            <section class="features" aria-label="LaundryTrack features">
+                <article class="feature">
+                    <span class="feature-icon" aria-hidden="true">&#9776;</span>
+                    <div><h2>Track each order</h2><p>Follow laundry from receiving to ready for pickup.</p></div>
+                </article>
+                <article class="feature">
+                    <span class="feature-icon" aria-hidden="true">&#8369;</span>
+                    <div><h2>Keep payments clear</h2><p>Record payments and see balances at a glance.</p></div>
+                </article>
+                <article class="feature">
+                    <span class="feature-icon" aria-hidden="true">&#10003;</span>
+                    <div><h2>Stay organized</h2><p>Find customer and service details in one place.</p></div>
+                </article>
+            </section>
+        </main>
+    </div>
+</body>
+</html>
