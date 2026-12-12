@@ -1,0 +1,13 @@
+{% if field.field.widget.input_type == 'checkbox' %}
+<div class="field{% if field.errors %} has-error{% endif %}">
+    <label class="check">{{ field }} {{ field.label }}</label>
+    {% if field.errors %}<div class="error" id="{{ field.auto_id }}_error" role="alert">{{ field.errors|join:" " }}</div>{% endif %}
+</div>
+{% else %}
+<div class="field{% if field.errors %} has-error{% endif %}{% if class %} {{ class }}{% endif %}">
+    <label for="{{ field.id_for_label }}">{{ field.label }}{% if not field.field.required and not hide_optional %} <span class="optional">(optional)</span>{% endif %}</label>
+    {{ field }}
+    {% if field.help_text %}<div class="help" id="{{ field.auto_id }}_helptext">{{ field.help_text|safe }}</div>{% endif %}
+    {% if field.errors %}<div class="error" id="{{ field.auto_id }}_error" role="alert">{{ field.errors|join:" " }}</div>{% endif %}
+</div>
+{% endif %}
