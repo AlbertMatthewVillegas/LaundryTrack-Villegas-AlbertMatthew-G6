@@ -1,92 +1,51 @@
-<!doctype html>
-<html lang="en">
-<head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>{{ dashboard_role|title }} dashboard | LaundryTrack</title>
-    <style>
-        * { box-sizing: border-box; }
-        body {
-            min-height: 100vh;
-            margin: 0;
-            padding: 28px 20px;
-            color: #18383d;
-            background: #edf4f2;
-            font-family: "Segoe UI", sans-serif;
-        }
-        .page { width: min(100%, 980px); margin: 0 auto; }
-        header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 24px; }
-        .brand { color: #174e49; font-size: 19px; font-weight: 800; text-decoration: none; }
-        .logout { border: 0; color: #52716d; background: transparent; cursor: pointer; font: inherit; font-size: 13px; font-weight: 700; }
-        .card {
-            padding: 42px;
-            border: 1px solid rgba(28, 71, 72, 0.08);
-            border-radius: 24px;
-            background: #fff;
-            box-shadow: 0 24px 70px rgba(32, 71, 68, 0.12);
-        }
-        .eyebrow { margin: 0 0 10px; color: #428b74; font-size: 11px; font-weight: 700; letter-spacing: 1.6px; text-transform: uppercase; }
-        h1 { margin: 0; font-size: 30px; letter-spacing: -1px; }
-        .intro { margin: 10px 0 28px; color: #718187; font-size: 14px; line-height: 1.6; }
-        .message { margin-bottom: 20px; padding: 11px 13px; border: 1px solid #c8e8d6; border-radius: 9px; color: #286d50; background: #f0faf4; font-size: 12px; }
-        nav { display: flex; flex-wrap: wrap; gap: 12px; }
-        nav a {
-            display: inline-flex;
-            min-height: 44px;
-            align-items: center;
-            padding: 0 16px;
-            border: 1px solid #dce6e4;
-            border-radius: 9px;
-            color: #236c5d;
-            font-size: 13px;
-            font-weight: 700;
-            text-decoration: none;
-        }
-        nav a:hover { border-color: #9dcbb5; background: #f5faf7; }
-        @media (max-width: 520px) { body { padding: 16px; } .card { padding: 28px 22px; } }
-    </style>
-</head>
-<body>
-    <main class="page">
-        <header>
-            <a class="brand" href="{% url 'dashboard' %}">LaundryTrack</a>
-            <form method="post" action="{% url 'logout' %}">
-                {% csrf_token %}
-                <button class="logout" type="submit">Sign out</button>
-            </form>
-        </header>
-
-        {% if messages %}
-            {% for message in messages %}
-                <div class="message" role="status">{{ message }}</div>
-            {% endfor %}
-        {% endif %}
-
-        <section class="card">
-            {% if dashboard_role == 'admin' %}
-                <p class="eyebrow">Admin workspace</p>
-                <h1>Welcome, {{ user.first_name|default:user.username }}</h1>
-                <p class="intro">Manage LaundryTrack administration and your admin account.</p>
-                <nav aria-label="Admin navigation">
-                    <a href="{% url 'admin:index' %}">Administration</a>
-                    <a href="{% url 'profile' %}">My profile</a>
-                </nav>
-            {% elif dashboard_role == 'staff' %}
-                <p class="eyebrow">Staff workspace</p>
-                <h1>Welcome, {{ user.first_name|default:user.username }}</h1>
-                <p class="intro">Manage your LaundryTrack staff account.</p>
-                <nav aria-label="Staff navigation">
-                    <a href="{% url 'profile' %}">My profile</a>
-                </nav>
-            {% else %}
-                <p class="eyebrow">Customer account</p>
-                <h1>Welcome, {{ user.first_name|default:user.username }}</h1>
-                <p class="intro">Manage your LaundryTrack account and personal details.</p>
-                <nav aria-label="Customer navigation">
-                    <a href="{% url 'profile' %}">My profile</a>
-                </nav>
-            {% endif %}
-        </section>
-    </main>
-</body>
-</html>
+{% extends 'base.html' %}
+{% load laundry_tags %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+{% if dashboard_role == 'customer' %}
+<div class="panel narrow">
+    <p class="eyebrow">Customer account</p>
+    <h1>Welcome, {{ user.first_name|default:user.username }}</h1>
+    <p class="muted">This account does not have a shop role, so it cannot open orders or customer records. If you work at the shop, ask the Admin to give you one.</p>
+    <div class="form-actions"><a class="button primary" href="{% url 'profile' %}">My profile</a></div>
+</div>
+{% else %}
+<div class="page-head">
+    <div>
+        <p class="eyebrow">{% if dashboard_role == 'admin' %}Admin workspace{% else %}Staff workspace{% endif %}</p>
+        <h1>Welcome, {{ user.first_name|default:user.username }}</h1>
+    </div>
+    {% if user.is_superuser %}<a class="button" href="{% url 'admin:index' %}">Django administration</a>{% endif %}
+</div>
+<nav class="counts" aria-label="Open orders by status">
+    {% for row in statuses %}<a href="{% url 'order_list' %}?status={{ row.value }}"><strong>{{ row.count }}</strong><span>{{ row.label }}</span></a>{% endfor %}
+</nav>
+<div class="summary">
+    {% if dashboard_role == 'admin' %}
+        <span><a href="{% url 'daily_sales_report' %}">Payments today</a>: <strong>{{ sales_today|peso }}</strong></span>
+        <span>Orders received today: <strong>{{ orders_today }}</strong></span>
+    {% endif %}
+    <span><a href="{% url 'order_list' %}?overdue=on&amp;sort=due_date">Overdue</a>: <strong>{{ overdue_count }}</strong></span>
+    <span><a href="{% url 'unpaid_orders' %}">Unpaid or partial</a>: <strong>{{ unpaid_count }}</strong></span>
+</div>
+<section class="panel flush">
+    <h2>Due next</h2>
+    {% if due_orders %}
+    <div class="table-wrap"><table>
+        <thead><tr><th scope="col">Order</th><th scope="col">Customer</th><th scope="col">Due</th><th scope="col">Status</th><th scope="col">Payment</th></tr></thead>
+        <tbody>
+        {% for order in due_orders %}
+            <tr>
+                <td><a class="ticket" href="{% url 'order_detail' order.pk %}">{{ order.order_number }}</a></td>
+                <td>{{ order.customer }}</td>
+                <td>{{ order.due_date|date:"D, M j, g:i A" }}{% if order.is_overdue %} <span class="badge overdue">Overdue</span>{% endif %}</td>
+                <td><span class="badge {{ order.status|lower }}">{{ order.get_status_display }}</span></td>
+                <td><span class="badge {{ order.payment_status|lower }}">{{ order.get_payment_status_display }}</span></td>
+            </tr>
+        {% endfor %}
+        </tbody>
+    </table></div>
+    {% else %}<div class="empty">No laundry in the shop right now.<br><a class="button" href="{% url 'order_create' %}">Create an order</a></div>{% endif %}
+</section>
+{% endif %}
+{% endblock %}
