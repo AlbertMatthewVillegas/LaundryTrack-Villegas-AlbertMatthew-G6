@@ -71,7 +71,7 @@ def profile(request):
 
 
 def get_manageable_account(request, user_id):
-    """Only a superuser may change another superuser, who can also open Django admin."""
+    """Only a superuser may change another superuser."""
     account = get_object_or_404(User, pk=user_id)
     if account.is_superuser and not request.user.is_superuser:
         raise PermissionDenied

@@ -39,6 +39,7 @@
                 <a href="{{ workload_url }}"{% if path == workload_url %} aria-current="page"{% endif %}>Workload</a>
                 <span class="nav-label">Shop</span>
                 <a href="{{ accounts_url }}"{% if accounts_url in path %} aria-current="page"{% endif %}>Staff accounts</a>
+                <a href="{% url 'admin:index' %}">Database admin</a>
             {% endif %}
         </nav>
         <div class="account">

@@ -8,7 +8,7 @@ from .models import User
 
 
 def is_shop_admin(user):
-    return user.is_authenticated and (user.is_superuser or user.role == User.Role.ADMIN)
+    return user.is_authenticated and user.has_full_access
 
 
 def is_shop_staff(user):
