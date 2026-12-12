@@ -1,0 +1,31 @@
+{% extends 'base.html' %}
+{% block title %}Staff accounts{% endblock %}
+{% block content %}
+<div class="page-head">
+    <div><h1>Staff accounts</h1><p class="muted">Accounts without a role cannot open shop records. Edit one to give it a role.</p></div>
+    <a class="button" href="{% url 'staff_account_create' %}">Add staff account</a>
+</div>
+<div class="panel flush"><div class="table-wrap"><table>
+    <thead><tr><th scope="col">Username</th><th scope="col">Name</th><th scope="col">Contact</th><th scope="col">Role</th><th scope="col">Status</th><th scope="col">Actions</th></tr></thead>
+    <tbody>
+    {% for account in accounts %}
+        <tr>
+            <td><strong>{{ account.username }}</strong>{% if account == user %} <span class="muted">(you)</span>{% endif %}</td>
+            <td>{{ account.get_full_name|default:"–" }}</td>
+            <td>{{ account.profile.contact_number|default:"–" }}{% if account.email %}<br><span class="muted small">{{ account.email }}</span>{% endif %}</td>
+            <td>{{ account.get_role_display|default:"No role" }}</td>
+            <td>{% if account.is_active %}<span class="badge paid">Active</span>{% else %}<span class="badge inactive">Inactive</span>{% endif %}</td>
+            <td>{% if user.is_superuser or not account.is_superuser %}<div class="actions" style="justify-content: flex-start">
+                <a href="{% url 'staff_account_update' account.pk %}" aria-label="Edit {{ account.username }}">Edit</a>
+                <a href="{% url 'staff_password_reset' account.pk %}" aria-label="Reset password for {{ account.username }}">Reset password</a>
+                {% if account != user %}
+                <form method="post" action="{% if account.is_active %}{% url 'staff_account_deactivate' account.pk %}{% else %}{% url 'staff_account_activate' account.pk %}{% endif %}">
+                    {% csrf_token %}<button class="link-button" type="submit" aria-label="{% if account.is_active %}Deactivate{% else %}Activate{% endif %} {{ account.username }}">{% if account.is_active %}Deactivate{% else %}Activate{% endif %}</button>
+                </form>
+                {% endif %}
+            </div>{% endif %}</td>
+        </tr>
+    {% endfor %}
+    </tbody>
+</table></div></div>
+{% endblock %}
