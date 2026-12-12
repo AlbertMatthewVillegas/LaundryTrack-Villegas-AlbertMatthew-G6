@@ -1,0 +1,9 @@
+{% extends 'core/base.html' %}
+{% block title %}Unpaid orders{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Unpaid orders</h1><p class="muted">Unpaid and partially paid orders, oldest first.</p></div></div>
+<div class="panel flush">
+{% if page.object_list %}{% include 'orders/_order_table.html' with orders=page %}{% else %}<p class="empty">Every order is paid.</p>{% endif %}
+</div>
+{% include 'core/_pagination.html' %}
+{% endblock %}

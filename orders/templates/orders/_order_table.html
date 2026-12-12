@@ -1,0 +1,22 @@
+{% load laundry_tags %}
+<div class="table-wrap">
+<table>
+    <thead><tr>
+        <th scope="col">Order</th>{% if not hide_customer %}<th scope="col">Customer</th>{% endif %}<th scope="col">Received</th><th scope="col">Due</th><th scope="col">Status</th><th scope="col">Payment</th><th scope="col" class="num">Total</th><th scope="col" class="num">Balance</th>
+    </tr></thead>
+    <tbody>
+    {% for order in orders %}
+        <tr>
+            <td><a class="ticket" href="{% url 'order_detail' order.pk %}">{{ order.order_number }}</a></td>
+            {% if not hide_customer %}<td><a href="{% url 'customer_detail' order.customer_id %}">{{ order.customer }}</a></td>{% endif %}
+            <td class="date">{{ order.date_received|date:"M j, Y" }}</td>
+            <td>{{ order.due_date|date:"M j, Y" }}{% if order.is_overdue %} <span class="badge overdue">Overdue</span>{% endif %}</td>
+            <td><span class="badge {{ order.status|lower }}">{{ order.get_status_display }}</span></td>
+            <td><span class="badge {{ order.payment_status|lower }}">{{ order.get_payment_status_display }}</span></td>
+            <td class="num">{{ order.total_amount|peso }}</td>
+            <td class="num">{{ order.balance|peso }}</td>
+        </tr>
+    {% endfor %}
+    </tbody>
+</table>
+</div>
