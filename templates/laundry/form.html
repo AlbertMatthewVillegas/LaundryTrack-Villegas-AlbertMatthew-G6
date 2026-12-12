@@ -1,0 +1,15 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="narrow">
+    <div class="page-head"><h1>{{ title }}</h1></div>
+    <form method="post" class="panel" novalidate>
+        {% csrf_token %}
+        {% if form.non_field_errors %}<div class="message error" role="alert">{{ form.non_field_errors|join:" " }}</div>{% endif %}
+        <div class="fields">{% for field in form %}{% include 'partials/field.html' %}{% endfor %}</div>
+        <div class="form-actions">
+            <button class="button primary" type="submit">{{ submit_label }}</button>
+            <a class="button" href="{{ cancel_url }}">Cancel</a>
+        </div>
+    </form>
+</div>
+{% endblock %}
