@@ -19,6 +19,11 @@ def get_dashboard_url(user):
 
 
 class RoleBasedLoginView(LoginView):
+    def form_valid(self, form):
+        response = super().form_valid(form)
+        messages.success(self.request, 'You have signed in successfully.')
+        return response
+
     def get_success_url(self):
         return reverse(get_dashboard_url(self.request.user))
 

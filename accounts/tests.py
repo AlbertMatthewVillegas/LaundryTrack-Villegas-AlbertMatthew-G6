@@ -71,7 +71,10 @@ class RegistrationViewTests(TestCase):
         response = self.client.post(reverse('register'), {})
 
         self.assertEqual(response.status_code, 200)
-        self.assertContains(response, 'This field is required.')
+        self.assertContains(response, 'This field is required.', count=4)
+        self.assertContains(response, 'Your account was not created.')
+        self.assertContains(response, 'field-group has-error', count=4)
+        self.assertContains(response, 'id="id_username_error"')
         self.assertEqual(get_user_model().objects.count(), 0)
 
     def test_registration_and_login_pages_link_to_each_other(self):
@@ -112,6 +115,26 @@ class AuthenticationViewTests(TestCase):
         self.assertEqual(response.redirect_chain, [(reverse('customer_dashboard'), 302)])
         self.assertTrue(response.context['user'].is_authenticated)
         self.assertEqual(response.context['user'].pk, self.user.pk)
+        self.assertContains(response, 'You have signed in successfully.', count=1)
+
+    def test_login_requires_username_and_password(self):
+        response = self.client.post(reverse('login'), {})
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'This field is required.', count=2)
+        self.assertContains(response, 'class="field has-error"', count=2)
+
+    def test_inactive_user_cannot_sign_in(self):
+        self.user.is_active = False
+        self.user.save()
+
+        response = self.client.post(
+            reverse('login'),
+            {'username': 'authuser', 'password': 'Auth!Safe2026'},
+        )
+
+        self.assertContains(response, 'class="form-error"')
+        self.assertFalse(response.context['user'].is_authenticated)
 
     def test_valid_staff_credentials_redirect_to_staff_dashboard(self):
         staff_user = get_user_model().objects.create_user(
@@ -217,6 +240,9 @@ class AuthenticationViewTests(TestCase):
 
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, 'Please enter a correct username and password.')
+        self.assertContains(response, 'class="form-error"')
+        self.assertContains(response, 'value="authuser"')
+        self.assertNotContains(response, 'You have signed in successfully.')
         self.assertFalse(response.context['user'].is_authenticated)
 
     def test_logout_ends_the_user_session(self):

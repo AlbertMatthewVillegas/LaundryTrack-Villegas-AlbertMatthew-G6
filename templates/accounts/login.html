@@ -33,7 +33,9 @@
         label { color: #30494e; font-size: 12px; font-weight: 700; }
         input { min-height: 46px; padding: 0 13px; border: 1px solid #dce6e4; border-radius: 9px; font: inherit; font-size: 13px; }
         input:focus { border-color: #4b9d7e; outline: 3px solid rgba(75,157,126,.13); }
-        .error { color: #b44747; font-size: 11px; }
+        .field.has-error input { border-color: #d87979; }
+        .error { color: #b44747; font-size: 12px; line-height: 1.5; }
+        .form-error { padding: 12px 14px; border: 1px solid #f0caca; border-radius: 9px; color: #a43d3d; background: #fff6f5; font-size: 12px; line-height: 1.5; }
         button { min-height: 47px; margin-top: 5px; border: 0; border-radius: 9px; color: #fff; background: linear-gradient(105deg,#236c5d,#388c6d); cursor: pointer; font: inherit; font-size: 13px; font-weight: 700; }
         .switch-auth {
             display: flex;
@@ -61,21 +63,31 @@
         <h1>Sign in to your account</h1>
         <p class="intro">Enter your username and password to continue.</p>
 
-        <form method="post" class="login-form">
+        <form method="post" class="login-form" novalidate>
             {% csrf_token %}
             <input type="hidden" name="next" value="{{ next }}">
             {% if form.non_field_errors %}
-                <div class="error" role="alert">{{ form.non_field_errors }}</div>
+                <div class="form-error" role="alert">
+                    {% for error in form.non_field_errors %}<div>{{ error }}</div>{% endfor %}
+                </div>
             {% endif %}
-            <div class="field">
+            <div class="field{% if form.username.errors %} has-error{% endif %}">
                 <label for="{{ form.username.id_for_label }}">Username</label>
                 {{ form.username }}
-                {% for error in form.username.errors %}<span class="error" role="alert">{{ error }}</span>{% endfor %}
+                {% if form.username.errors %}
+                    <div class="error" id="{{ form.username.auto_id }}_error" role="alert">
+                        {% for error in form.username.errors %}<div>{{ error }}</div>{% endfor %}
+                    </div>
+                {% endif %}
             </div>
-            <div class="field">
+            <div class="field{% if form.password.errors %} has-error{% endif %}">
                 <label for="{{ form.password.id_for_label }}">Password</label>
                 {{ form.password }}
-                {% for error in form.password.errors %}<span class="error" role="alert">{{ error }}</span>{% endfor %}
+                {% if form.password.errors %}
+                    <div class="error" id="{{ form.password.auto_id }}_error" role="alert">
+                        {% for error in form.password.errors %}<div>{{ error }}</div>{% endfor %}
+                    </div>
+                {% endif %}
             </div>
             <button type="submit">Sign in</button>
         </form>
