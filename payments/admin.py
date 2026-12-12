@@ -1,12 +1,10 @@
 from django.contrib import admin
 
-from core.admin_mixins import ViewOnlyMixin
-
 from .models import Payment
 
 
 @admin.register(Payment)
-class PaymentAdmin(ViewOnlyMixin, admin.ModelAdmin):
+class PaymentAdmin(admin.ModelAdmin):
     list_display = (
         'payment_id',
         'order',
@@ -16,11 +14,12 @@ class PaymentAdmin(ViewOnlyMixin, admin.ModelAdmin):
         'payment_date',
     )
     list_filter = ('payment_method', 'payment_date')
+    list_select_related = ('order', 'received_by')
     search_fields = ('order__order_number', 'reference_number')
+    autocomplete_fields = ('order', 'received_by')
 
-    def has_delete_permission(self, request, obj=None):
-        # The only way to correct a payment that was recorded by mistake.
-        return request.user.is_superuser
+    def get_changeform_initial_data(self, request):
+        return {'received_by': request.user.pk, **super().get_changeform_initial_data(request)}
 
     def delete_queryset(self, request, queryset):
         # Delete one at a time, so each order's payment status is recalculated.

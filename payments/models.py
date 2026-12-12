@@ -44,7 +44,9 @@ class Payment(models.Model):
         existing_amount = Decimal('0.00')
         if self.pk:
             existing_amount = (
-                type(self).objects.filter(pk=self.pk).values_list('amount_paid', flat=True).first()
+                type(self).objects.filter(pk=self.pk, order=self.order_id)
+                .values_list('amount_paid', flat=True)
+                .first()
                 or ZERO
             )
         if self.amount_paid > self.order.remaining_balance + existing_amount:
@@ -52,8 +54,16 @@ class Payment(models.Model):
 
     def save(self, *args, **kwargs):
         self.full_clean()
+        # Set when an Admin moves a payment that was recorded on the wrong order.
+        previous_order = (
+            Order.objects.filter(payments=self.pk).exclude(pk=self.order_id).first()
+            if self.pk
+            else None
+        )
         super().save(*args, **kwargs)
         self.order.recalculate_payment_status()
+        if previous_order:
+            previous_order.recalculate_payment_status()
 
     def delete(self, *args, **kwargs):
         order = self.order
