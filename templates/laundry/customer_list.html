@@ -1,0 +1,31 @@
+{% extends 'base.html' %}
+{% block title %}Customers{% endblock %}
+{% block content %}
+<div class="page-head"><h1>Customers</h1><a class="button" href="{% url 'customer_create' %}">Add customer</a></div>
+<form class="panel filters" role="search">
+    <div class="field wide"><label for="q">Search</label><input id="q" type="search" name="q" value="{{ query }}" placeholder="Name or contact number"></div>
+    <div class="actions"><button class="button" type="submit">Search</button>{% if query %}<a href="{% url 'customer_list' %}">Clear</a>{% endif %}</div>
+</form>
+<div class="panel flush">
+{% if page.object_list %}
+    <div class="table-wrap"><table>
+        <thead><tr><th scope="col">Name</th><th scope="col">Contact number</th><th scope="col" class="num">Orders</th><th scope="col" class="num">Unpaid orders</th></tr></thead>
+        <tbody>
+        {% for customer in page %}
+            <tr>
+                <td><a href="{% url 'customer_detail' customer.pk %}">{{ customer.last_name }}, {{ customer.first_name }}</a></td>
+                <td>{{ customer.contact_number }}</td>
+                <td class="num">{{ customer.order_count }}</td>
+                <td class="num">{{ customer.unpaid_count }}</td>
+            </tr>
+        {% endfor %}
+        </tbody>
+    </table></div>
+{% elif query %}
+    <p class="empty">No customer matches “{{ query }}”.</p>
+{% else %}
+    <div class="empty">No customers yet.<br><a class="button" href="{% url 'customer_create' %}">Add the first customer</a></div>
+{% endif %}
+</div>
+{% include 'partials/pagination.html' %}
+{% endblock %}
