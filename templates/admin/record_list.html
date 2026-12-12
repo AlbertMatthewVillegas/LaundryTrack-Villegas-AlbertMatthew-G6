@@ -1,0 +1,44 @@
+{% extends 'core/base.html' %}
+{% block title %}{{ table.title }}{% endblock %}
+{% block content %}
+<div class="page-head">
+    <div>
+        <p class="eyebrow"><a href="{% url 'admin:index' %}">Database admin</a></p>
+        <h1>{{ table.title }}</h1>
+        <p class="muted">{{ page.paginator.count }} record{{ page.paginator.count|pluralize }}</p>
+    </div>
+    <a class="button primary" href="{% url 'admin:record_add' table.slug %}">Add {{ table.singular }}</a>
+</div>
+<form class="panel filters" role="search" novalidate>
+    {% for field in form %}
+        {% if field.name == 'q' %}{% include 'core/_field.html' with hide_optional=True class='wide' %}{% else %}{% include 'core/_field.html' with hide_optional=True %}{% endif %}
+    {% endfor %}
+    {% if sort %}<input type="hidden" name="sort" value="{{ sort }}">{% endif %}
+    <div class="actions"><button class="button" type="submit">Apply</button>{% if filtered %}<a href="{% url 'admin:record_list' table.slug %}">Clear</a>{% endif %}</div>
+</form>
+<div class="panel flush">
+{% if rows %}
+    <div class="table-wrap"><table>
+        <thead><tr>
+        {% for header in headers %}
+            <th scope="col"{% if header.money %} class="num"{% endif %}{% if header.direction %} aria-sort="{{ header.direction }}"{% endif %}><a class="sort" href="{% querystring sort=header.next_sort page=None %}">{{ header.label }}{% if header.direction %} <span aria-hidden="true">{% if header.direction == 'ascending' %}↑{% else %}↓{% endif %}</span>{% endif %}</a></th>
+        {% endfor %}
+        </tr></thead>
+        <tbody>
+        {% for row in rows %}
+            <tr>
+            {% for cell in row.cells %}
+                <td{% if cell.kind == 'money' %} class="num"{% elif cell.kind == 'date' %} class="date"{% endif %}>{% if forloop.first %}<a href="{% url 'admin:record_change' table.slug row.record.pk %}">{% if cell.kind == 'empty' %}(blank){% else %}{{ cell.value }}{% endif %}</a>{% else %}{% include 'admin/_value.html' %}{% endif %}</td>
+            {% endfor %}
+            </tr>
+        {% endfor %}
+        </tbody>
+    </table></div>
+{% elif filtered %}
+    <p class="empty">No records match these filters.</p>
+{% else %}
+    <p class="empty">This table is empty.</p>
+{% endif %}
+</div>
+{% include 'core/_pagination.html' %}
+{% endblock %}

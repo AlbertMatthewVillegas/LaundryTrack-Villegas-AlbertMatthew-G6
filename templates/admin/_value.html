@@ -1,0 +1,1 @@
+{% load laundry_tags %}{% if cell.kind == 'empty' %}<span class="muted">–</span>{% elif cell.kind == 'badge' %}<span class="badge {{ cell.style }}">{{ cell.value }}</span>{% elif cell.kind == 'date' %}{{ cell.value|date:"M j, Y, g:i A" }}{% elif cell.kind == 'money' %}{{ cell.value|peso }}{% else %}{{ cell.value }}{% endif %}
