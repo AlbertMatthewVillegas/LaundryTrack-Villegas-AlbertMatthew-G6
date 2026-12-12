@@ -1,4 +1,4 @@
-{% extends 'base.html' %}
+{% extends 'core/base.html' %}
 {% block title %}My profile{% endblock %}
 {% block content %}
 <div class="narrow">
@@ -6,8 +6,8 @@
     <form method="post" class="panel" novalidate>
         {% csrf_token %}
         <div class="fields">
-            {% for field in user_form %}{% include 'partials/field.html' %}{% endfor %}
-            {% for field in profile_form %}{% include 'partials/field.html' %}{% endfor %}
+            {% for field in user_form %}{% include 'core/_field.html' %}{% endfor %}
+            {% for field in profile_form %}{% include 'core/_field.html' %}{% endfor %}
         </div>
         <div class="form-actions"><button class="button primary" type="submit">Save changes</button></div>
     </form>

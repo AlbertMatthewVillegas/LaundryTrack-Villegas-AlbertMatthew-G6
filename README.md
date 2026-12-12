@@ -37,6 +37,23 @@ LaundryTrack replaces this with a single system that stores customer records, la
 - Service and Price Management
 - Reports (daily and monthly sales, unpaid and unclaimed orders)
 
+## Project Structure
+
+Each area of the shop is its own Django app, with its own models, forms, views, URLs, templates, and tests.
+
+| App | Contents |
+|---|---|
+| `accounts` | `User`, `UserProfile`, sign-in, role checks, staff accounts |
+| `customers` | `Customer` |
+| `services` | `ServiceType` (services and prices) |
+| `orders` | `Order`, `OrderItem`, `OrderStatusHistory`, receipts, claiming |
+| `payments` | `Payment` |
+| `reports` | Sales, unpaid, unclaimed, and workload reports (no tables) |
+| `dashboard` | Landing page for each role (no tables) |
+| `core` | Code shared by the other apps: base layout, styles, money, dates, pagination |
+
+`orders/services.py` and `reports/services.py` hold the business logic that views call. Do not confuse them with the `services` app.
+
 ## Running the System
 
 1. Copy `.env.example` to `.env` and fill in `SECRET_KEY` and the PostgreSQL values.

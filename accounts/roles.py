@@ -16,6 +16,15 @@ def is_shop_staff(user):
     return is_shop_admin(user) or (user.is_authenticated and user.role == User.Role.STAFF)
 
 
+def get_dashboard_url(user):
+    """Name of the landing page for this user's role."""
+    if is_shop_admin(user):
+        return 'admin_dashboard'
+    if is_shop_staff(user):
+        return 'staff_dashboard'
+    return 'customer_dashboard'
+
+
 def _require(check):
     def decorator(view):
         @wraps(view)
