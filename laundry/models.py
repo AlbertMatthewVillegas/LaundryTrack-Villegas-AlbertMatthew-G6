@@ -5,8 +5,37 @@ from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.core.validators import MinValueValidator
 from django.db import models, transaction
-from django.db.models import Sum
+from django.db.models import DecimalField, F, OuterRef, Q, Subquery, Sum, Value
+from django.db.models.functions import Coalesce, Replace
 from django.utils import timezone
+
+ZERO = Decimal('0.00')
+CENT = Decimal('0.01')
+
+
+def compute_subtotal(weight, unit_price):
+    return (Decimal(str(weight)) * Decimal(str(unit_price))).quantize(CENT, rounding=ROUND_HALF_UP)
+
+
+class CustomerQuerySet(models.QuerySet):
+    def search(self, text):
+        """Match every word against the name, or the whole text against the contact number."""
+        words = text.split()
+        if not words:
+            return self
+        by_name = Q()
+        for word in words:
+            by_name &= Q(first_name__icontains=word) | Q(last_name__icontains=word)
+
+        # Compare numbers without separators, so 09171234567 finds 0917-123-4567.
+        number = F('contact_number')
+        for separator in ' -()':
+            number = Replace(number, Value(separator), Value(''))
+            text = text.replace(separator, '')
+        matches = by_name
+        if text:
+            matches |= Q(plain_number__icontains=text)
+        return self.annotate(plain_number=number).filter(matches)
 
 
 class Customer(models.Model):
@@ -18,6 +47,8 @@ class Customer(models.Model):
     notes = models.TextField(blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
+
+    objects = CustomerQuerySet.as_manager()
 
     class Meta:
         ordering = ('last_name', 'first_name')
@@ -51,6 +82,49 @@ class ServiceType(models.Model):
 
     def __str__(self):
         return self.name
+
+
+class OrderQuerySet(models.QuerySet):
+    def search(self, text):
+        """Match the order number, or every word against the customer's name."""
+        words = text.split()
+        if not words:
+            return self
+        by_name = Q()
+        for word in words:
+            by_name &= (
+                Q(customer__first_name__icontains=word) | Q(customer__last_name__icontains=word)
+            )
+        return self.filter(Q(order_number__icontains=text.strip()) | by_name)
+
+    def overdue(self):
+        return self.filter(due_date__lt=timezone.now()).exclude(status=Order.Status.CLAIMED)
+
+    def unpaid(self):
+        return self.exclude(payment_status=Order.PaymentStatus.PAID)
+
+    def with_balance(self):
+        """Annotate `paid` and `balance` so lists do not query payments per order."""
+        money = DecimalField(max_digits=12, decimal_places=2)
+        paid = (
+            Payment.objects.filter(order=OuterRef('pk'))
+            .order_by()
+            .values('order')
+            .annotate(total=Sum('amount_paid'))
+            .values('total')
+        )
+        return self.annotate(
+            paid=Coalesce(Subquery(paid), Value(ZERO), output_field=money),
+        ).annotate(balance=F('total_amount') - F('paid'))
+
+    def with_ready_since(self):
+        latest = OrderStatusHistory.objects.filter(
+            order=OuterRef('pk'),
+            new_status=Order.Status.READY_FOR_PICKUP,
+        ).order_by('-changed_at')
+        return self.annotate(
+            ready_since=Coalesce(Subquery(latest.values('changed_at')[:1]), F('updated_at')),
+        )
 
 
 class Order(models.Model):
@@ -95,6 +169,8 @@ class Order(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
+    objects = OrderQuerySet.as_manager()
+
     class Meta:
         ordering = ('-date_received',)
 
@@ -114,24 +190,79 @@ class Order(models.Model):
             super().save(update_fields=('order_number', 'updated_at'), using=using)
 
     @property
+    def amount_paid(self):
+        return self.payments.aggregate(total=Sum('amount_paid'))['total'] or ZERO
+
+    @property
     def remaining_balance(self):
-        paid = self.payments.aggregate(total=Sum('amount_paid'))['total'] or Decimal('0.00')
-        return max(self.total_amount - paid, Decimal('0.00'))
+        return max(self.total_amount - self.amount_paid, ZERO)
 
     @property
     def is_overdue(self):
         return self.due_date < timezone.now() and self.status != self.Status.CLAIMED
 
+    @property
+    def is_claimed(self):
+        return self.status == self.Status.CLAIMED
+
+    def lock_prices(self):
+        """Remember the prices this order was created with while it is being edited."""
+        self._agreed_prices = dict(self.items.values_list('service_id', 'unit_price'))
+
+    def price_for(self, service):
+        agreed = getattr(self, '_agreed_prices', {})
+        return Decimal(str(agreed.get(service.pk, service.price_per_kg)))
+
+    def log_creation(self, user):
+        return self.status_history.create(new_status=self.status, changed_by=user)
+
+    def change_status(self, new_status, user, remarks=''):
+        """Move the order to another status and log it. Claiming goes through `claim`."""
+        if new_status == self.Status.CLAIMED:
+            raise ValidationError('Use the claim form to mark an order as Claimed.')
+        self._set_status(new_status, user, remarks)
+
+    def claim(self, user, claimed_by_name, remarks=''):
+        self._set_status(
+            self.Status.CLAIMED,
+            user,
+            remarks,
+            date_claimed=timezone.now(),
+            claimed_by_name=claimed_by_name,
+        )
+
+    def _set_status(self, new_status, user, remarks, **changes):
+        if new_status not in self.Status.values:
+            raise ValidationError('Choose a valid status.')
+        with transaction.atomic():
+            # Lock the row so two staff members cannot log conflicting changes.
+            old_status = type(self).objects.select_for_update().get(pk=self.pk).status
+            if old_status == self.Status.CLAIMED:
+                raise ValidationError('This order is already claimed, so its status is final.')
+            if old_status == new_status:
+                raise ValidationError(f'This order is already {self.Status(new_status).label}.')
+            self.status = new_status
+            for field, value in changes.items():
+                setattr(self, field, value)
+            self.save(update_fields=('status', 'updated_at', *changes))
+            self.status_history.create(
+                old_status=old_status,
+                new_status=new_status,
+                changed_by=user,
+                remarks=remarks,
+            )
+
     def recalculate_totals(self):
         totals = self.items.aggregate(weight=Sum('weight'), amount=Sum('subtotal'))
-        self.total_weight = totals['weight'] or Decimal('0.00')
-        self.total_amount = totals['amount'] or Decimal('0.00')
+        self.total_weight = totals['weight'] or ZERO
+        self.total_amount = totals['amount'] or ZERO
         self.save(update_fields=('total_weight', 'total_amount', 'updated_at'))
         self.recalculate_payment_status()
 
     def recalculate_payment_status(self):
-        paid = self.payments.aggregate(total=Sum('amount_paid'))['total'] or Decimal('0.00')
-        if paid >= self.total_amount and self.total_amount > 0:
+        paid = self.amount_paid
+        # An order with items that cost nothing has nothing left to pay.
+        if paid >= self.total_amount and self.total_weight > 0:
             self.payment_status = self.PaymentStatus.PAID
         elif paid > 0:
             self.payment_status = self.PaymentStatus.PARTIAL
@@ -163,17 +294,14 @@ class OrderItem(models.Model):
 
     def save(self, *args, **kwargs):
         if self._state.adding:
-            self.unit_price = Decimal(str(self.service.price_per_kg))
+            self.unit_price = self.order.price_for(self.service)
         else:
             previous = type(self).objects.only('service_id', 'unit_price').get(pk=self.pk)
             if previous.service_id != self.service_id:
-                self.unit_price = Decimal(str(self.service.price_per_kg))
+                self.unit_price = self.order.price_for(self.service)
             else:
                 self.unit_price = Decimal(str(previous.unit_price))
-        self.subtotal = (Decimal(str(self.weight)) * self.unit_price).quantize(
-            Decimal('0.01'),
-            rounding=ROUND_HALF_UP,
-        )
+        self.subtotal = compute_subtotal(self.weight, self.unit_price)
         update_fields = kwargs.get('update_fields')
         if update_fields is not None:
             kwargs['update_fields'] = set(update_fields) | {'unit_price', 'subtotal'}
@@ -250,7 +378,7 @@ class Payment(models.Model):
         if self.pk:
             existing_amount = (
                 type(self).objects.filter(pk=self.pk).values_list('amount_paid', flat=True).first()
-                or Decimal('0.00')
+                or ZERO
             )
         if self.amount_paid > self.order.remaining_balance + existing_amount:
             raise ValidationError({'amount_paid': 'Payment cannot exceed the remaining balance.'})
