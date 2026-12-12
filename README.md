@@ -37,6 +37,19 @@ LaundryTrack replaces this with a single system that stores customer records, la
 - Service and Price Management
 - Reports (daily and monthly sales, unpaid and unclaimed orders)
 
+## Running the System
+
+1. Create a `.env` file with `POSTGRES_USER`, `POSTGRES_PASSWORD`, and `POSTGRES_DB`. Optional: `POSTGRES_HOST`, `POSTGRES_PORT`, and `TIME_ZONE` (defaults to `Asia/Manila`).
+2. Start PostgreSQL: `docker compose up -d`
+3. Install the packages in a virtual environment: `pip install -r requirements.txt`
+4. Create the tables: `python manage.py migrate`
+5. Create the first Admin: `python manage.py createsuperuser`
+6. Start the server: `python manage.py runserver`, then open <http://localhost:8000/>
+
+Sign in as the Admin to add services and staff accounts. People who register themselves have no access to shop records until an Admin gives them a role under **Staff accounts**.
+
+Run the tests with `python manage.py test`.
+
 ## Functional Requirements
 
 ### FR-1 Authentication and Access Control
