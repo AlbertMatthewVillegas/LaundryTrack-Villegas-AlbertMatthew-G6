@@ -50,6 +50,7 @@ Each area of the shop is its own Django app, with its own models, forms, views, 
 | `payments` | `Payment` |
 | `reports` | Sales, unpaid, unclaimed, and workload reports (no tables) |
 | `dashboard` | Landing page for each role (no tables) |
+| `admin` | Database admin at `/admin/`, open to Admin accounts only (no tables) |
 | `core` | Code shared by the other apps: base layout, styles, money, dates, pagination |
 
 `orders/services.py` and `reports/services.py` hold the business logic that views call. Do not confuse them with the `services` app.
@@ -64,6 +65,17 @@ Each area of the shop is its own Django app, with its own models, forms, views, 
 6. Start the server: `python manage.py runserver`, then open <http://localhost:8000/>
 
 Sign in as the Admin to add services and staff accounts. People who register themselves have no access to shop records until an Admin gives them a role under **Staff accounts**.
+
+### Database Admin
+
+Admin accounts can open **Database admin** in the menu, or go to `/admin/`, to add, change, and delete the records in every table. Everyone else is refused.
+
+- Order items are edited inside their order. Order numbers, prices, totals, and payment status are computed, so they are shown but not typed in.
+- Changing an order's status there is logged in its status history. Unlike the Orders pages, it can also reopen a claimed order.
+- An order with payments, or a customer or service with orders, cannot be deleted until those records are.
+- Admins cannot remove their own access, and only a superuser can change another superuser.
+
+The tables shown are registered in each app's own `admin.py`. The `admin` app extends Django's admin and decides who can open it.
 
 Run the tests with `python manage.py test`.
 
