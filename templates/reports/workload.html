@@ -1,0 +1,20 @@
+{% extends 'reports/base_report.html' %}
+{% load laundry_tags %}
+{% block title %}Workload{% endblock %}
+{% block heading %}Workload{% endblock %}
+{% block description %}Orders in each status now. Dates filter by when the order was received.{% endblock %}
+{% block report %}
+<div class="panel flush"><div class="table-wrap"><table>
+    <thead><tr><th scope="col">Status</th><th scope="col" class="num">Orders</th><th scope="col" style="width: 60%"></th></tr></thead>
+    <tbody>{% for row in statuses %}<tr><td><a href="{% url 'order_list' %}?status={{ row.value }}">{{ row.label }}</a></td><td class="num">{{ row.count }}</td><td style="vertical-align: middle">{% if row.count %}<div class="bar" style="width: {% widthratio row.count busiest 100 %}%"></div>{% endif %}</td></tr>{% endfor %}</tbody>
+</table></div></div>
+<section class="panel flush">
+    <h2>Overdue orders: {{ overdue|length }}</h2>
+    {% if overdue %}
+    <div class="table-wrap"><table>
+        <thead><tr><th scope="col">Order</th><th scope="col">Customer</th><th scope="col">Status</th><th scope="col">Due</th><th scope="col" class="num">Overdue by</th></tr></thead>
+        <tbody>{% for order in overdue %}<tr><td><a class="ticket" href="{% url 'order_detail' order.pk %}">{{ order.order_number }}</a></td><td>{{ order.customer }}</td><td><span class="badge {{ order.status|lower }}">{{ order.get_status_display }}</span></td><td>{{ order.due_date|date:"M j, Y g:i A" }}</td><td class="num">{% if order.days_overdue %}{{ order.days_overdue|days }}{% else %}Due today{% endif %}</td></tr>{% endfor %}</tbody>
+    </table></div>
+    {% else %}<p class="empty">Nothing is overdue.</p>{% endif %}
+</section>
+{% endblock %}
