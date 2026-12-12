@@ -1,0 +1,21 @@
+{% extends 'core/base.html' %}
+{% block title %}Orders{% endblock %}
+{% block content %}
+<div class="page-head"><h1>Orders</h1><span class="muted">{{ page.paginator.count }} order{{ page.paginator.count|pluralize }}</span></div>
+<form class="panel filters" role="search" novalidate>
+    {% for field in form %}
+        {% if field.name == 'q' %}{% include 'core/_field.html' with hide_optional=True class='wide' %}{% else %}{% include 'core/_field.html' with hide_optional=True %}{% endif %}
+    {% endfor %}
+    <div class="actions"><button class="button" type="submit">Apply</button>{% if filtered %}<a href="{% url 'order_list' %}">Clear</a>{% endif %}</div>
+</form>
+<div class="panel flush">
+{% if page.object_list %}
+    {% include 'orders/_order_table.html' with orders=page %}
+{% elif filtered %}
+    <p class="empty">No orders match these filters.</p>
+{% else %}
+    <div class="empty">No orders yet.<br><a class="button" href="{% url 'order_create' %}">Create the first order</a></div>
+{% endif %}
+</div>
+{% include 'core/_pagination.html' %}
+{% endblock %}

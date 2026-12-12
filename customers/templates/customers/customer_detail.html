@@ -1,0 +1,37 @@
+{% extends 'core/base.html' %}
+{% load laundry_tags %}
+{% block title %}{{ customer }}{% endblock %}
+{% block content %}
+<div class="page-head">
+    <h1>{{ customer }}</h1>
+    <div class="actions">
+        <a class="button primary" href="{% url 'order_create' %}?customer={{ customer.pk }}">New order for {{ customer.first_name }}</a>
+        <a class="button" href="{% url 'customer_update' customer.pk %}">Edit</a>
+        {% if not page.paginator.count %}<a class="button danger" href="{% url 'customer_delete' customer.pk %}">Delete</a>{% endif %}
+    </div>
+</div>
+<div class="panel">
+    <dl class="facts">
+        <div><dt>Contact number</dt><dd>{{ customer.contact_number }}</dd></div>
+        <div><dt>Address</dt><dd>{{ customer.address|default:"Not given"|linebreaksbr }}</dd></div>
+        <div><dt>Notes</dt><dd>{{ customer.notes|default:"None"|linebreaksbr }}</dd></div>
+        <div><dt>Customer since</dt><dd>{{ customer.created_at|date:"M j, Y" }}</dd></div>
+    </dl>
+</div>
+{% if unpaid_orders %}
+<section class="panel flush">
+    <h2>Unpaid orders: {{ balance_owed|peso }} owed</h2>
+    {% include 'orders/_order_table.html' with orders=unpaid_orders hide_customer=True %}
+</section>
+{% endif %}
+<section class="panel flush">
+    <h2>Order history</h2>
+    {% if page.object_list %}
+        {% include 'orders/_order_table.html' with orders=page hide_customer=True %}
+    {% else %}
+        <p class="empty">No orders yet.</p>
+    {% endif %}
+</section>
+{% include 'core/_pagination.html' %}
+{% if page.paginator.count %}<p class="muted small">Customers with orders on record cannot be deleted.</p>{% endif %}
+{% endblock %}

@@ -1,0 +1,36 @@
+{% extends 'core/base.html' %}
+{% load laundry_tags %}
+{% block title %}Services and prices{% endblock %}
+{% block content %}
+<div class="page-head">
+    <div><h1>Services and prices</h1>{% if not is_shop_admin %}<p class="muted">Only an Admin can change these.</p>{% endif %}</div>
+    {% if is_shop_admin %}<a class="button" href="{% url 'service_create' %}">Add service</a>{% endif %}
+</div>
+<div class="panel flush">
+{% if services %}
+    <div class="table-wrap"><table>
+        <thead><tr><th scope="col">Service</th><th scope="col" class="num">Price per kg</th><th scope="col" class="num">Minimum</th>{% if is_shop_admin %}<th scope="col">Status</th><th scope="col"><span class="muted">Actions</span></th>{% endif %}</tr></thead>
+        <tbody>
+        {% for service in services %}
+            <tr>
+                <td><strong>{{ service.name }}</strong>{% if service.description %}<br><span class="muted small">{{ service.description }}</span>{% endif %}</td>
+                <td class="num">{{ service.price_per_kg|peso }}</td>
+                <td class="num">{% if service.minimum_weight %}{{ service.minimum_weight|kilos }}{% else %}None{% endif %}</td>
+                {% if is_shop_admin %}
+                <td>{% if service.is_active %}<span class="badge paid">Active</span>{% else %}<span class="badge inactive">Inactive</span>{% endif %}</td>
+                <td><div class="actions" style="justify-content: flex-start">
+                    <a href="{% url 'service_update' service.pk %}" aria-label="Edit {{ service.name }}">Edit</a>
+                    <form method="post" action="{% if service.is_active %}{% url 'service_deactivate' service.pk %}{% else %}{% url 'service_activate' service.pk %}{% endif %}">
+                        {% csrf_token %}<button class="link-button" type="submit" aria-label="{% if service.is_active %}Deactivate{% else %}Activate{% endif %} {{ service.name }}">{% if service.is_active %}Deactivate{% else %}Activate{% endif %}</button>
+                    </form>
+                </div></td>
+                {% endif %}
+            </tr>
+        {% endfor %}
+        </tbody>
+    </table></div>
+{% else %}
+    <p class="empty">No services yet.{% if is_shop_admin %} Add one before taking orders.{% else %} Ask an Admin to add them.{% endif %}</p>
+{% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,41 @@
+{% extends 'core/base.html' %}
+{% load static %}
+{% block content %}
+<div class="page-head"><h1>{{ title }}</h1></div>
+<form method="post" novalidate>
+    {% csrf_token %}
+    {{ formset.management_form }}
+    {% if form.errors or formset.total_error_count %}
+        <div class="message error" role="alert">The order was not saved. {{ formset.non_form_errors|join:" "|default:"Fix the marked fields and try again." }}</div>
+    {% endif %}
+    <div class="panel">
+        <div class="fields two">
+            <div class="fields">
+                <div class="field js-only" hidden><label for="customer-filter">Find customer</label><input id="customer-filter" type="search" autocomplete="off" placeholder="Type a name or number"></div>
+                {% include 'core/_field.html' with field=form.customer %}
+                {% if not form.instance.pk %}<a class="small" href="{% url 'customer_create' %}?then=order">Add a new customer</a>{% endif %}
+            </div>
+            <div class="fields">
+                {% include 'core/_field.html' with field=form.due_date %}
+                {% include 'core/_field.html' with field=form.remarks %}
+            </div>
+        </div>
+    </div>
+    <div class="panel">
+        <h2>Laundry</h2>
+        <div id="items">{% for item in formset %}{% include 'orders/_item_row.html' %}{% endfor %}</div>
+        <div class="order-total">
+            <button id="add-item" class="button js-only" type="button" hidden style="margin-right: auto">Add another service</button>
+            <span class="muted">Total <output id="order-weight" style="font-size: inherit; font-weight: 400"></output></span>
+            <output id="order-total"></output>
+        </div>
+        {% if form.instance.pk %}<p class="muted small" style="margin-top: 12px">Services already on this order keep their original price.</p>{% endif %}
+    </div>
+    <div class="form-actions">
+        <button class="button primary" type="submit">{{ submit_label }}</button>
+        <a class="button" href="{{ cancel_url }}">Cancel</a>
+    </div>
+</form>
+<template id="item-template">{% include 'orders/_item_row.html' with item=formset.empty_form %}</template>
+{% endblock %}
+{% block scripts %}{{ prices|json_script:"service-prices" }}<script src="{% static 'orders/order_form.js' %}"></script>{% endblock %}

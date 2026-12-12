@@ -37,9 +37,26 @@ LaundryTrack replaces this with a single system that stores customer records, la
 - Service and Price Management
 - Reports (daily and monthly sales, unpaid and unclaimed orders)
 
+## Project Structure
+
+Each area of the shop is its own Django app, with its own models, forms, views, URLs, templates, and tests.
+
+| App | Contents |
+|---|---|
+| `accounts` | `User`, `UserProfile`, sign-in, role checks, staff accounts |
+| `customers` | `Customer` |
+| `services` | `ServiceType` (services and prices) |
+| `orders` | `Order`, `OrderItem`, `OrderStatusHistory`, receipts, claiming |
+| `payments` | `Payment` |
+| `reports` | Sales, unpaid, unclaimed, and workload reports (no tables) |
+| `dashboard` | Landing page for each role (no tables) |
+| `core` | Code shared by the other apps: base layout, styles, money, dates, pagination |
+
+`orders/services.py` and `reports/services.py` hold the business logic that views call. Do not confuse them with the `services` app.
+
 ## Running the System
 
-1. Create a `.env` file with `POSTGRES_USER`, `POSTGRES_PASSWORD`, and `POSTGRES_DB`. Optional: `POSTGRES_HOST`, `POSTGRES_PORT`, and `TIME_ZONE` (defaults to `Asia/Manila`).
+1. Copy `.env.example` to `.env` and fill in `SECRET_KEY` and the PostgreSQL values.
 2. Start PostgreSQL: `docker compose up -d`
 3. Install the packages in a virtual environment: `pip install -r requirements.txt`
 4. Create the tables: `python manage.py migrate`
@@ -49,6 +66,23 @@ LaundryTrack replaces this with a single system that stores customer records, la
 Sign in as the Admin to add services and staff accounts. People who register themselves have no access to shop records until an Admin gives them a role under **Staff accounts**.
 
 Run the tests with `python manage.py test`.
+
+### Deploying
+
+Set these environment variables on the hosting platform:
+
+| Variable | Value |
+|---|---|
+| `SECRET_KEY` | A new random key, different from the one on your computer |
+| `ALLOWED_HOSTS` | The site's host name, without `https://` |
+| `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_HOST`, `POSTGRES_PORT` | From the hosted database |
+| `POSTGRES_SSLMODE` | `require` |
+
+Leave `DEBUG` unset. The platform must provide HTTPS and send the `X-Forwarded-Proto` header.
+
+- **Build command:** `pip install -r requirements.txt && python manage.py collectstatic --noinput`
+- **Before each release:** `python manage.py migrate`
+- **Start command:** `gunicorn laundrytrack.wsgi`
 
 ## Functional Requirements
 
