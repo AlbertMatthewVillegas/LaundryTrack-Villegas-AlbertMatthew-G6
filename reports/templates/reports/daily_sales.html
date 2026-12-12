@@ -1,0 +1,16 @@
+{% extends 'reports/base_report.html' %}
+{% load laundry_tags %}
+{% block title %}Daily sales{% endblock %}
+{% block heading %}Daily sales{% endblock %}
+{% block description %}Payments by the day they were received. Orders and weight by the day the laundry came in.{% endblock %}
+{% block report %}
+<div class="panel flush">
+{% if rows %}
+<div class="table-wrap"><table>
+    <thead><tr><th scope="col">Date</th><th scope="col" class="num">Payments received</th><th scope="col" class="num">Orders</th><th scope="col" class="num">Weight</th></tr></thead>
+    <tbody>{% for row in rows %}<tr><td>{{ row.day|date:"D, M j, Y" }}</td><td class="num">{{ row.payments|peso }}</td><td class="num">{{ row.orders }}</td><td class="num">{{ row.weight|kilos }}</td></tr>{% endfor %}</tbody>
+    <tfoot><tr><th scope="row">Total</th><td class="num">{{ totals.payments|peso }}</td><td class="num">{{ totals.orders }}</td><td class="num">{{ totals.weight|kilos }}</td></tr></tfoot>
+</table></div>
+{% else %}<p class="empty">No orders or payments in these dates.</p>{% endif %}
+</div>
+{% endblock %}
