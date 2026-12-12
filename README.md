@@ -39,7 +39,7 @@ LaundryTrack replaces this with a single system that stores customer records, la
 
 ## Project Structure
 
-Each area of the shop is its own Django app, with its own models, forms, views, URLs, templates, and tests.
+Each area of the shop is its own Django app, with its own models, forms, views, URLs, and tests. Templates are kept together in `templates/`, in one folder per app.
 
 | App | Contents |
 |---|---|
@@ -74,8 +74,9 @@ Admin accounts can open **Database admin** in the menu, or go to `/admin/`, to a
 - Changing an order's status there is logged in its status history. Unlike the Orders pages, it can also reopen a claimed order.
 - An order with payments, or a customer or service with orders, cannot be deleted until those records are.
 - Admins cannot remove their own access, and only a superuser can change another superuser.
+- Each change is logged with who made it, when, and which fields changed.
 
-The tables shown are registered in each app's own `admin.py`. The `admin` app extends Django's admin and decides who can open it.
+These pages are LaundryTrack's own, not Django's prebuilt admin. `admin/tables.py` describes each table (columns, search, filters, form, and rules), and one set of views in `admin/views.py` serves them all. `django.contrib.admin` stays installed only for its change log table.
 
 Run the tests with `python manage.py test`.
 
