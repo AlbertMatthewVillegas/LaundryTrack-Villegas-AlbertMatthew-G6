@@ -1,11 +1,10 @@
 """Site URLs. Each app defines its own paths in its `urls.py`."""
-from django.contrib import admin
 from django.urls import include, path
 from django.views.generic import TemplateView
 
 urlpatterns = [
     path('', TemplateView.as_view(template_name='hero.html'), name='home'),
-    path('admin/', admin.site.urls),
+    path('admin/', include('admin.urls')),
     path('', include('accounts.urls')),
     path('', include('dashboard.urls')),
     path('', include('customers.urls')),

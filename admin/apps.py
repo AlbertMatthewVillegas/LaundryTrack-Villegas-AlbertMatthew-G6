@@ -1,10 +1,8 @@
-from django.contrib.admin.apps import AdminConfig as DjangoAdminConfig
+from django.apps import AppConfig
 
 
-class AdminConfig(DjangoAdminConfig):
-    """Django admin with LaundryTrack's access rules.
+class AdminConfig(AppConfig):
+    """LaundryTrack's own database admin at /admin/. Each table is described in `tables.py`."""
 
-    It keeps Django's app name and label, because migrations and `admin:` URLs depend on them.
-    """
-
-    default_site = 'admin.sites.DatabaseAdminSite'
+    name = 'admin'
+    label = 'database_admin'  # `admin` is taken by django.contrib.admin.

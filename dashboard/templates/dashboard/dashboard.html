@@ -15,7 +15,7 @@
         <p class="eyebrow">{% if dashboard_role == 'admin' %}Admin workspace{% else %}Staff workspace{% endif %}</p>
         <h1>Welcome, {{ user.first_name|default:user.username }}</h1>
     </div>
-    {% if user.is_superuser %}<a class="button" href="{% url 'admin:index' %}">Django administration</a>{% endif %}
+    {% if dashboard_role == 'admin' %}<a class="button" href="{% url 'admin:index' %}">Database admin</a>{% endif %}
 </div>
 <nav class="counts" aria-label="Open orders by status">
     {% for row in statuses %}<a href="{% url 'order_list' %}?status={{ row.value }}"><strong>{{ row.count }}</strong><span>{{ row.label }}</span></a>{% endfor %}

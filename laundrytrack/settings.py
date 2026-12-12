@@ -45,7 +45,8 @@ ALLOWED_HOSTS = env_list('ALLOWED_HOSTS')
 # Application definition
 
 INSTALLED_APPS = [
-    'admin.apps.AdminConfig',  # Replaces django.contrib.admin
+    # Only for its change log table, which migrations also depend on. Its pages are not served.
+    'django.contrib.admin.apps.SimpleAdminConfig',
     'django.contrib.auth',
     'django.contrib.contenttypes',
     'django.contrib.sessions',
@@ -59,6 +60,7 @@ INSTALLED_APPS = [
     'payments.apps.PaymentsConfig',
     'reports.apps.ReportsConfig',
     'dashboard.apps.DashboardConfig',
+    'admin.apps.AdminConfig',
 ]
 
 MIDDLEWARE = [
