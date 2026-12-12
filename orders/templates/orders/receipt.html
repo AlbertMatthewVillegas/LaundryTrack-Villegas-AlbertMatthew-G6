@@ -1,0 +1,58 @@
+{% load laundry_tags %}<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Receipt {{ order.order_number }} | LaundryTrack</title>
+    <style>
+        * { box-sizing: border-box; }
+        body { margin: 0; padding: 24px 12px; color: #111; background: #edf4f2; font: 13px/1.45 ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
+        .receipt { width: 80mm; max-width: 100%; margin: 0 auto; padding: 6mm 5mm; background: #fff; }
+        h1 { margin: 0; font-size: 17px; text-align: center; }
+        .number { margin: 10px 0; padding: 7px 0; border: solid #111; border-width: 1px 0; font-size: 18px; font-weight: 700; text-align: center; }
+        p { margin: 0; }
+        dl { display: grid; grid-template-columns: auto 1fr; gap: 2px 12px; margin: 0; }
+        dd { margin: 0; overflow-wrap: anywhere; text-align: right; }
+        .block { padding: 9px 0; border-bottom: 1px dashed #555; }
+        .item + .item { margin-top: 7px; }
+        .item div { display: flex; justify-content: space-between; gap: 10px; }
+        .strong { font-size: 15px; font-weight: 700; }
+        .foot { padding-top: 10px; text-align: center; }
+        .controls { display: flex; justify-content: center; gap: 8px; margin-bottom: 18px; font-family: "Segoe UI", system-ui, sans-serif; }
+        .controls > * { padding: 9px 16px; border: 1px solid #236c5d; border-radius: 8px; color: #174e49; background: #fff; font: inherit; font-size: 15px; font-weight: 600; text-decoration: none; cursor: pointer; }
+        .controls button { color: #fff; background: #236c5d; }
+        @page { margin: 4mm; }
+        @media print { body { padding: 0; background: #fff; } .controls { display: none; } .receipt { margin: 0; padding: 0; } }
+    </style>
+</head>
+<body>
+    <div class="controls"><button type="button" onclick="window.print()">Print</button><a href="{% url 'order_detail' order.pk %}">Back to order</a></div>
+    <main class="receipt">
+        <h1>LaundryTrack</h1>
+        <p class="number">{{ order.order_number }}</p>
+        <dl class="block">
+            <dt>Customer</dt><dd>{{ order.customer }}</dd>
+            <dt>Contact</dt><dd>{{ order.customer.contact_number }}</dd>
+            <dt>Received</dt><dd>{{ order.date_received|date:"M j, Y g:i A" }}</dd>
+            <dt>Due</dt><dd><strong>{{ order.due_date|date:"M j, Y g:i A" }}</strong></dd>
+        </dl>
+        <div class="block">
+            {% for item in items %}
+            <div class="item">
+                <strong>{{ item.service.name }}</strong>
+                <p>{{ item.description }}{% if item.quantity %} ({{ item.quantity }} pc{{ item.quantity|pluralize }}){% endif %}</p>
+                <div><span>{{ item.weight|kilos }} × {{ item.unit_price|peso }}</span><span>{{ item.subtotal|peso }}</span></div>
+            </div>
+            {% endfor %}
+        </div>
+        <dl class="block">
+            <dt>Weight</dt><dd>{{ order.total_weight|kilos }}</dd>
+            <dt class="strong">Total</dt><dd class="strong">{{ order.total_amount|peso }}</dd>
+            <dt>Paid</dt><dd>{{ paid|peso }}</dd>
+            <dt>Balance</dt><dd>{{ balance|peso }}</dd>
+            <dt>Payment</dt><dd><strong>{{ order.get_payment_status_display }}</strong></dd>
+        </dl>
+        <p class="foot">Please bring this receipt to claim your laundry.</p>
+    </main>
+</body>
+</html>

@@ -1,0 +1,15 @@
+{% extends 'core/base.html' %}
+{% block title %}My profile{% endblock %}
+{% block content %}
+<div class="narrow">
+    <div class="page-head"><div><h1>My profile</h1><p class="muted">Signed in as {{ user.username }}{% if user.role %}, {{ user.get_role_display }}{% endif %}</p></div></div>
+    <form method="post" class="panel" novalidate>
+        {% csrf_token %}
+        <div class="fields">
+            {% for field in user_form %}{% include 'core/_field.html' %}{% endfor %}
+            {% for field in profile_form %}{% include 'core/_field.html' %}{% endfor %}
+        </div>
+        <div class="form-actions"><button class="button primary" type="submit">Save changes</button></div>
+    </form>
+</div>
+{% endblock %}

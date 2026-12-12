@@ -1,0 +1,9 @@
+{% extends 'core/base.html' %}
+{% block title %}Access denied{% endblock %}
+{% block content %}
+<div class="panel narrow">
+    <h1>You don’t have access to this page</h1>
+    <p class="muted">Your account’s role does not include it. If you need access, ask the shop’s Admin.</p>
+    <div class="form-actions"><a class="button primary" href="{% url 'dashboard' %}">Go to dashboard</a></div>
+</div>
+{% endblock %}

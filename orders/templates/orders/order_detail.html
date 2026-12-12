@@ -1,0 +1,106 @@
+{% extends 'core/base.html' %}
+{% load laundry_tags %}
+{% block title %}{{ order.order_number }}{% endblock %}
+{% block content %}
+<div class="page-head">
+    <div>
+        <h1 class="ticket" style="font-size: 25px">{{ order.order_number }}</h1>
+        <p>
+            <a href="{% url 'customer_detail' order.customer_id %}">{{ order.customer }}</a> · {{ order.customer.contact_number }}
+            {% if order.is_overdue %}<span class="badge overdue">Overdue</span>{% endif %}
+        </p>
+    </div>
+    <div class="actions">
+        {% if not order.is_claimed %}<a class="button{% if order.status == 'READY_FOR_PICKUP' %} primary{% endif %}" href="{% url 'order_claim' order.pk %}">Claim order</a>{% endif %}
+        <a class="button" href="{% url 'order_receipt' order.pk %}">Print receipt</a>
+        {% if not order.is_claimed %}<a class="button" href="{% url 'order_update' order.pk %}">Edit</a>{% endif %}
+        {% if not payments %}<a class="button danger" href="{% url 'order_delete' order.pk %}">Delete</a>{% endif %}
+    </div>
+</div>
+
+<ol class="track" aria-label="Order status">
+    {% for step in steps %}<li class="{% if step.done %}done{% elif step.current %}current{% endif %}"{% if step.current %} aria-current="step"{% endif %}>{{ step.label }}</li>{% endfor %}
+</ol>
+
+<div class="columns">
+<div>
+    <section class="panel flush">
+        <h2>Laundry</h2>
+        <div class="table-wrap"><table>
+            <thead><tr><th scope="col">Service</th><th scope="col">Items</th><th scope="col" class="num">Pieces</th><th scope="col" class="num">Weight</th><th scope="col" class="num">Per kg</th><th scope="col" class="num">Subtotal</th></tr></thead>
+            <tbody>
+            {% for item in items %}
+                <tr><td>{{ item.service.name }}</td><td>{{ item.description }}</td><td class="num">{{ item.quantity|default_if_none:"–" }}</td><td class="num">{{ item.weight|kilos }}</td><td class="num">{{ item.unit_price|peso }}</td><td class="num">{{ item.subtotal|peso }}</td></tr>
+            {% endfor %}
+            </tbody>
+            <tfoot><tr><th scope="row" colspan="3">Total</th><td class="num">{{ order.total_weight|kilos }}</td><td></td><td class="num">{{ order.total_amount|peso }}</td></tr></tfoot>
+        </table></div>
+    </section>
+    <section class="panel">
+        <dl class="facts">
+            <div><dt>Received</dt><dd>{{ order.date_received|date:"M j, Y g:i A" }}</dd></div>
+            <div><dt>Due</dt><dd>{{ order.due_date|date:"M j, Y g:i A" }}</dd></div>
+            <div><dt>Taken by</dt><dd>{{ order.created_by.get_full_name|default:order.created_by.username }}</dd></div>
+            {% if order.is_claimed %}
+                <div><dt>Claimed</dt><dd>{{ order.date_claimed|date:"M j, Y g:i A" }}</dd></div>
+                <div><dt>Picked up by</dt><dd>{{ order.claimed_by_name }}</dd></div>
+            {% endif %}
+            {% if order.remarks %}<div><dt>Remarks</dt><dd>{{ order.remarks|linebreaksbr }}</dd></div>{% endif %}
+        </dl>
+    </section>
+    <section class="panel flush">
+        <h2>Payments</h2>
+        {% if payments %}
+        <div class="table-wrap"><table>
+            <thead><tr><th scope="col">Date</th><th scope="col">Method</th><th scope="col">Reference</th><th scope="col">Received by</th><th scope="col" class="num">Amount</th></tr></thead>
+            <tbody>
+            {% for payment in payments %}
+                <tr><td>{{ payment.payment_date|date:"M j, Y g:i A" }}</td><td>{{ payment.get_payment_method_display }}</td><td>{{ payment.reference_number|default:"–" }}{% if payment.remarks %}<br><span class="muted small">{{ payment.remarks }}</span>{% endif %}</td><td>{{ payment.received_by.get_full_name|default:payment.received_by.username }}</td><td class="num">{{ payment.amount_paid|peso }}</td></tr>
+            {% endfor %}
+            </tbody>
+        </table></div>
+        {% else %}<p class="empty">No payments yet.</p>{% endif %}
+    </section>
+</div>
+<div>
+    {% if not order.is_claimed %}
+    <section class="panel">
+        <h2>Update status</h2>
+        <form method="post" action="{% url 'order_update_status' order.pk %}">
+            {% csrf_token %}
+            <div class="fields">{% for field in status_form %}{% include 'core/_field.html' %}{% endfor %}</div>
+            <div class="form-actions"><button class="button primary" type="submit">Update status</button></div>
+        </form>
+    </section>
+    {% endif %}
+    <section class="panel">
+        <h2>Payment <span class="badge {{ order.payment_status|lower }}">{{ order.get_payment_status_display }}</span></h2>
+        <dl class="sums">
+            <dt>Total</dt><dd class="money">{{ order.total_amount|peso }}</dd>
+            <dt>Paid</dt><dd class="money">{{ order.amount_paid|peso }}</dd>
+            <dt class="balance">Balance</dt><dd class="money balance">{{ balance|peso }}</dd>
+        </dl>
+        {% if balance > 0 %}
+        <form method="post" action="{% url 'payment_create' order.pk %}" novalidate>
+            {% csrf_token %}
+            {% if payment_form.non_field_errors %}<div class="message error" role="alert">{{ payment_form.non_field_errors|join:" " }}</div>{% endif %}
+            <div class="fields">{% for field in payment_form %}{% include 'core/_field.html' %}{% endfor %}</div>
+            <div class="form-actions"><button class="button primary" type="submit">Record payment</button></div>
+        </form>
+        {% endif %}
+    </section>
+    <section class="panel">
+        <h2>Status history</h2>
+        <ol class="log">
+        {% for entry in history %}
+            <li>
+                <strong>{% if entry.old_status %}{{ entry.get_old_status_display }} → {% endif %}{{ entry.get_new_status_display }}</strong>
+                <div class="muted small">{{ entry.changed_at|date:"M j, Y g:i A" }} by {{ entry.changed_by.get_full_name|default:entry.changed_by.username }}</div>
+                {% if entry.remarks %}<div class="small">{{ entry.remarks }}</div>{% endif %}
+            </li>
+        {% endfor %}
+        </ol>
+    </section>
+</div>
+</div>
+{% endblock %}
