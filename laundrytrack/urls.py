@@ -16,7 +16,7 @@ Including another URLconf
 """
 from django.contrib import admin
 from django.contrib.auth.views import LogoutView
-from django.urls import path
+from django.urls import include, path
 from django.views.generic import TemplateView
 
 from accounts.views import (
@@ -26,7 +26,13 @@ from accounts.views import (
     dashboard,
     profile,
     register,
+    staff_account_activate,
+    staff_account_create,
+    staff_account_deactivate,
+    staff_account_list,
+    staff_account_update,
     staff_dashboard,
+    staff_password_reset,
 )
 
 urlpatterns = [
@@ -44,4 +50,23 @@ urlpatterns = [
     path('customer-dashboard/', customer_dashboard, name='customer_dashboard'),
     path('staff-dashboard/', staff_dashboard, name='staff_dashboard'),
     path('profile/', profile, name='profile'),
+    path('staff-accounts/', staff_account_list, name='staff_account_list'),
+    path('staff-accounts/new/', staff_account_create, name='staff_account_create'),
+    path('staff-accounts/<int:user_id>/edit/', staff_account_update, name='staff_account_update'),
+    path(
+        'staff-accounts/<int:user_id>/deactivate/',
+        staff_account_deactivate,
+        name='staff_account_deactivate',
+    ),
+    path(
+        'staff-accounts/<int:user_id>/activate/',
+        staff_account_activate,
+        name='staff_account_activate',
+    ),
+    path(
+        'staff-accounts/<int:user_id>/password/',
+        staff_password_reset,
+        name='staff_password_reset',
+    ),
+    path('', include('laundry.urls')),
 ]
