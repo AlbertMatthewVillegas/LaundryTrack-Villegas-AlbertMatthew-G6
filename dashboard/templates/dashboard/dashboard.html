@@ -1,0 +1,51 @@
+{% extends 'core/base.html' %}
+{% load laundry_tags %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+{% if dashboard_role == 'customer' %}
+<div class="panel narrow">
+    <p class="eyebrow">Customer account</p>
+    <h1>Welcome, {{ user.first_name|default:user.username }}</h1>
+    <p class="muted">This account does not have a shop role, so it cannot open orders or customer records. If you work at the shop, ask the Admin to give you one.</p>
+    <div class="form-actions"><a class="button primary" href="{% url 'profile' %}">My profile</a></div>
+</div>
+{% else %}
+<div class="page-head">
+    <div>
+        <p class="eyebrow">{% if dashboard_role == 'admin' %}Admin workspace{% else %}Staff workspace{% endif %}</p>
+        <h1>Welcome, {{ user.first_name|default:user.username }}</h1>
+    </div>
+    {% if user.is_superuser %}<a class="button" href="{% url 'admin:index' %}">Django administration</a>{% endif %}
+</div>
+<nav class="counts" aria-label="Open orders by status">
+    {% for row in statuses %}<a href="{% url 'order_list' %}?status={{ row.value }}"><strong>{{ row.count }}</strong><span>{{ row.label }}</span></a>{% endfor %}
+</nav>
+<div class="summary">
+    {% if dashboard_role == 'admin' %}
+        <span><a href="{% url 'daily_sales_report' %}">Payments today</a>: <strong>{{ sales_today|peso }}</strong></span>
+        <span>Orders received today: <strong>{{ orders_today }}</strong></span>
+    {% endif %}
+    <span><a href="{% url 'order_list' %}?overdue=on&amp;sort=due_date">Overdue</a>: <strong>{{ overdue_count }}</strong></span>
+    <span><a href="{% url 'unpaid_orders' %}">Unpaid or partial</a>: <strong>{{ unpaid_count }}</strong></span>
+</div>
+<section class="panel flush">
+    <h2>Due next</h2>
+    {% if due_orders %}
+    <div class="table-wrap"><table>
+        <thead><tr><th scope="col">Order</th><th scope="col">Customer</th><th scope="col">Due</th><th scope="col">Status</th><th scope="col">Payment</th></tr></thead>
+        <tbody>
+        {% for order in due_orders %}
+            <tr>
+                <td><a class="ticket" href="{% url 'order_detail' order.pk %}">{{ order.order_number }}</a></td>
+                <td>{{ order.customer }}</td>
+                <td>{{ order.due_date|date:"D, M j, g:i A" }}{% if order.is_overdue %} <span class="badge overdue">Overdue</span>{% endif %}</td>
+                <td><span class="badge {{ order.status|lower }}">{{ order.get_status_display }}</span></td>
+                <td><span class="badge {{ order.payment_status|lower }}">{{ order.get_payment_status_display }}</span></td>
+            </tr>
+        {% endfor %}
+        </tbody>
+    </table></div>
+    {% else %}<div class="empty">No laundry in the shop right now.<br><a class="button" href="{% url 'order_create' %}">Create an order</a></div>{% endif %}
+</section>
+{% endif %}
+{% endblock %}
