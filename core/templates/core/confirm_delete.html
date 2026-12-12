@@ -1,0 +1,17 @@
+{% extends 'core/base.html' %}
+{% block content %}
+<div class="panel narrow">
+    <h1>{{ title }}</h1>
+    {% if blocked_reason %}
+        <p class="message error" role="alert" style="margin-top: 14px">{{ blocked_reason }}</p>
+        <a class="button" href="{{ cancel_url }}">Go back</a>
+    {% else %}
+        <p class="muted">{{ detail }}</p>
+        <form method="post" class="form-actions">
+            {% csrf_token %}
+            <button class="button danger" type="submit">{{ submit_label }}</button>
+            <a class="button" href="{{ cancel_url }}">Cancel</a>
+        </form>
+    {% endif %}
+</div>
+{% endblock %}
