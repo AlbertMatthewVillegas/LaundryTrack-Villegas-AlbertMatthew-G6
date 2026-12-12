@@ -3,6 +3,19 @@ from django.contrib import admin
 from .models import Customer, Order, OrderItem, OrderStatusHistory, Payment, ServiceType
 
 
+class ViewOnlyMixin:
+    """Totals, status, and history stay correct only when changed through the LaundryTrack pages."""
+
+    def has_add_permission(self, request, obj=None):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
+
 @admin.register(Customer)
 class CustomerAdmin(admin.ModelAdmin):
     list_display = ('customer_id', 'first_name', 'last_name', 'contact_number', 'updated_at')
@@ -16,14 +29,14 @@ class ServiceTypeAdmin(admin.ModelAdmin):
     search_fields = ('name',)
 
 
-class OrderItemInline(admin.TabularInline):
+class OrderItemInline(ViewOnlyMixin, admin.TabularInline):
     model = OrderItem
     extra = 0
     readonly_fields = ('unit_price', 'subtotal')
 
 
 @admin.register(Order)
-class OrderAdmin(admin.ModelAdmin):
+class OrderAdmin(ViewOnlyMixin, admin.ModelAdmin):
     list_display = (
         'order_number',
         'customer',
@@ -39,14 +52,23 @@ class OrderAdmin(admin.ModelAdmin):
 
 
 @admin.register(OrderStatusHistory)
-class OrderStatusHistoryAdmin(admin.ModelAdmin):
+class OrderStatusHistoryAdmin(ViewOnlyMixin, admin.ModelAdmin):
     list_display = ('order', 'old_status', 'new_status', 'changed_by', 'changed_at')
     list_filter = ('new_status', 'changed_at')
     readonly_fields = ('changed_at',)
 
 
 @admin.register(Payment)
-class PaymentAdmin(admin.ModelAdmin):
+class PaymentAdmin(ViewOnlyMixin, admin.ModelAdmin):
     list_display = ('payment_id', 'order', 'amount_paid', 'payment_method', 'received_by', 'payment_date')
     list_filter = ('payment_method', 'payment_date')
     search_fields = ('order__order_number', 'reference_number')
+
+    def has_delete_permission(self, request, obj=None):
+        # The only way to correct a payment that was recorded by mistake.
+        return request.user.is_superuser
+
+    def delete_queryset(self, request, queryset):
+        # Delete one at a time, so each order's payment status is recalculated.
+        for payment in queryset:
+            payment.delete()
