@@ -18,24 +18,11 @@
     </div>
 </div>
 
-<ol class="track" aria-label="Order status">
-    {% for step in steps %}<li class="{% if step.done %}done{% elif step.current %}current{% endif %}"{% if step.current %} aria-current="step"{% endif %}>{{ step.label }}</li>{% endfor %}
-</ol>
+{% include 'orders/_track.html' %}
 
 <div class="columns">
 <div>
-    <section class="panel flush">
-        <h2>Laundry</h2>
-        <div class="table-wrap"><table>
-            <thead><tr><th scope="col">Service</th><th scope="col">Items</th><th scope="col" class="num">Pieces</th><th scope="col" class="num">Weight</th><th scope="col" class="num">Per kg</th><th scope="col" class="num">Subtotal</th></tr></thead>
-            <tbody>
-            {% for item in items %}
-                <tr><td>{{ item.service.name }}</td><td>{{ item.description }}</td><td class="num">{{ item.quantity|default_if_none:"–" }}</td><td class="num">{{ item.weight|kilos }}</td><td class="num">{{ item.unit_price|peso }}</td><td class="num">{{ item.subtotal|peso }}</td></tr>
-            {% endfor %}
-            </tbody>
-            <tfoot><tr><th scope="row" colspan="3">Total</th><td class="num">{{ order.total_weight|kilos }}</td><td></td><td class="num">{{ order.total_amount|peso }}</td></tr></tfoot>
-        </table></div>
-    </section>
+    {% include 'orders/_items.html' %}
     <section class="panel">
         <dl class="facts">
             <div><dt>Received</dt><dd>{{ order.date_received|date:"M j, Y g:i A" }}</dd></div>

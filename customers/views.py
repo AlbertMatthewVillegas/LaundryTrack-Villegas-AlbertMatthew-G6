@@ -2,12 +2,13 @@ from django.contrib import messages
 from django.db.models import Count, ProtectedError, Q
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
+from django.views.decorators.http import require_POST
 
 from accounts.roles import staff_required
 from core.pagination import paginate
 from orders.models import Order
 
-from .forms import CustomerForm
+from .forms import AccountLinkForm, CustomerForm
 from .models import Customer
 
 
@@ -48,9 +49,7 @@ def customer_create(request):
     )
 
 
-@staff_required
-def customer_detail(request, customer_id):
-    customer = get_object_or_404(Customer, pk=customer_id)
+def _render_customer(request, customer, link_form=None, status=200):
     orders = customer.orders.with_balance()
     unpaid = list(orders.unpaid())
     return render(
@@ -61,8 +60,43 @@ def customer_detail(request, customer_id):
             'page': paginate(request, orders),
             'unpaid_orders': unpaid,
             'balance_owed': sum(order.balance for order in unpaid),
+            'link_form': link_form or AccountLinkForm(),
         },
+        status=status,
     )
+
+
+@staff_required
+def customer_detail(request, customer_id):
+    return _render_customer(
+        request, get_object_or_404(Customer.objects.select_related('user'), pk=customer_id)
+    )
+
+
+@staff_required
+@require_POST
+def customer_account_link(request, customer_id):
+    customer = get_object_or_404(Customer, pk=customer_id)
+    if customer.user_id:
+        messages.error(request, f'{customer} already has an online account. Unlink it first.')
+        return redirect('customer_detail', customer.pk)
+    form = AccountLinkForm(request.POST, instance=customer)
+    if form.is_valid():
+        form.save()
+        messages.success(request, f'{customer.user.username} can now track these orders online.')
+        return redirect('customer_detail', customer.pk)
+    customer.user = None  # Checking the form copied the rejected account to the record.
+    return _render_customer(request, customer, form, status=400)
+
+
+@staff_required
+@require_POST
+def customer_account_unlink(request, customer_id):
+    customer = get_object_or_404(Customer, pk=customer_id)
+    customer.user = None
+    customer.save(update_fields=('user', 'updated_at'))
+    messages.success(request, f'{customer} can no longer see these orders online.')
+    return redirect('customer_detail', customer.pk)
 
 
 @staff_required

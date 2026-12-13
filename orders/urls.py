@@ -13,4 +13,5 @@ urlpatterns = [
     path('orders/<int:order_id>/receipt/', views.order_receipt, name='order_receipt'),
     path('orders/<int:order_id>/status/', views.order_update_status, name='order_update_status'),
     path('orders/<int:order_id>/claim/', views.order_claim, name='order_claim'),
+    path('my-orders/<int:order_id>/', views.my_order_detail, name='my_order_detail'),
 ]

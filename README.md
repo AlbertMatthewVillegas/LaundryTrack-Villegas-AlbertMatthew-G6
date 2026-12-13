@@ -16,7 +16,7 @@ LaundryTrack replaces this with a single system that stores customer records, la
 |---|---|
 | **Admin / Owner** | Full access: manages staff accounts, service types and prices, and views sales and workload reports. |
 | **Counter Staff** | Registers customers, creates laundry orders, updates order status, records payments and claiming of finished laundry. |
-| **Customers** (indirect beneficiaries) | Get accurate receipts, shorter waiting times, and clearer information on when their laundry is ready. |
+| **Customers** | Register an account and, once staff link it, view their own orders, status, and balance, and get a notice when laundry is ready for pickup. They cannot change orders or open shop records. |
 
 ### Objectives
 
@@ -26,7 +26,8 @@ LaundryTrack replaces this with a single system that stores customer records, la
 4. Search and filter orders by customer name, order number, status, date, or payment status.
 5. Record payments and identify unpaid or unclaimed orders.
 6. Generate daily and monthly sales summary reports.
-7. Provide secure login with separate access for the owner/admin and counter staff.
+7. Provide secure login with separate access for the owner/admin, counter staff, and customers.
+8. Let customers track their own orders and notify them when laundry is ready for pickup.
 
 ### Modules
 
@@ -36,6 +37,7 @@ LaundryTrack replaces this with a single system that stores customer records, la
 - Payment Recording
 - Service and Price Management
 - Reports (daily and monthly sales, unpaid and unclaimed orders)
+- Customer Order Tracking (own orders and pickup notices)
 
 ## Project Structure
 
@@ -44,9 +46,9 @@ Each area of the shop is its own Django app, with its own models, forms, views, 
 | App | Contents |
 |---|---|
 | `accounts` | `User`, `UserProfile`, sign-in, role checks, staff accounts |
-| `customers` | `Customer` |
+| `customers` | `Customer`, and linking it to an online account |
 | `services` | `ServiceType` (services and prices) |
-| `orders` | `Order`, `OrderItem`, `OrderStatusHistory`, receipts, claiming |
+| `orders` | `Order`, `OrderItem`, `OrderStatusHistory`, receipts, claiming, customer order pages, pickup notices |
 | `payments` | `Payment` |
 | `reports` | Sales, unpaid, unclaimed, and workload reports (no tables) |
 | `dashboard` | Landing page for each role (no tables) |
@@ -64,7 +66,15 @@ Each area of the shop is its own Django app, with its own models, forms, views, 
 5. Create the first Admin: `python manage.py createsuperuser`
 6. Start the server: `python manage.py runserver`, then open <http://localhost:8000/>
 
-Sign in as the Admin to add services and staff accounts. People who register themselves have no access to shop records until an Admin gives them a role under **Staff accounts**.
+Sign in as the Admin to add services and staff accounts. People who register themselves are customers. They have no access to shop records unless an Admin gives them a role under **Staff accounts**.
+
+### Customer Order Tracking
+
+1. The customer registers on the site and tells the counter staff their username.
+2. Staff check who they are, open their page under **Customers**, and enter the username under **Online account**.
+3. The customer signs in to **My orders** to see their own orders, status, payments, and balance. Other customers' orders are not found, and staff names and remarks are not shown.
+
+When an order becomes Ready for Pickup, the customer sees a notice and a count in the menu until the order is claimed. They are also emailed if a mail server is set up (see the `EMAIL_` values in `.env.example`). In development, the email is printed to the terminal instead. Staff are told when a customer has no linked account, so they can call them.
 
 ### Database Admin
 
@@ -90,6 +100,7 @@ Set these environment variables on the hosting platform:
 | `ALLOWED_HOSTS` | The site's host name, without `https://` |
 | `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_HOST`, `POSTGRES_PORT` | From the hosted database |
 | `POSTGRES_SSLMODE` | `require` |
+| `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_USER`, `EMAIL_PASSWORD`, `EMAIL_FROM` | Optional, from a mail provider. Without them, pickup notices appear only in the customer's account |
 
 Leave `DEBUG` unset. The platform must provide HTTPS and send the `X-Forwarded-Proto` header.
 
@@ -100,8 +111,8 @@ Leave `DEBUG` unset. The platform must provide HTTPS and send the `X-Forwarded-P
 ## Functional Requirements
 
 ### FR-1 Authentication and Access Control
-- FR-1.1 Users log in with a username and password; unauthenticated users cannot access any page except the login page.
-- FR-1.2 The system supports two roles, Admin/Owner and Staff, and restricts pages and actions by role.
+- FR-1.1 Users log in with a username and password; without logging in, only the home, login, and registration pages open.
+- FR-1.2 The system has two shop roles, Admin/Owner and Staff, and customer accounts without a role. It restricts pages and actions accordingly.
 - FR-1.3 Admin can create, update, deactivate, and reset passwords of staff accounts.
 - FR-1.4 Users can log out, and sessions expire after a period of inactivity.
 
@@ -154,6 +165,14 @@ Leave `DEBUG` unset. The platform must provide HTTPS and send the `X-Forwarded-P
 - FR-8.5 Workload view: number of orders currently in each status, plus overdue orders.
 - FR-8.6 Reports can be filtered by date range and printed or exported (e.g., CSV).
 
+### FR-9 Customer Order Tracking
+- FR-9.1 Customers can register their own account.
+- FR-9.2 Staff can link a customer record to one customer account, and unlink it. Customers cannot link themselves.
+- FR-9.3 A linked customer can view their own orders, including status, items, payments, and balance, but cannot change them.
+- FR-9.4 Customers cannot open other customers' orders or any shop page.
+- FR-9.5 When an order becomes Ready for Pickup, the customer sees a notice in their account until it is claimed, and is emailed if a mail server is set up.
+- FR-9.6 The system tells staff when the customer of a ready order has no linked account.
+
 ### Non-Functional Requirements
 - Web-based and usable on a desktop or laptop browser within the shop.
 - Passwords are stored hashed; role checks are enforced on the server side.
@@ -164,7 +183,7 @@ Leave `DEBUG` unset. The platform must provide HTTPS and send the `X-Forwarded-P
 
 PK = primary key, FK = foreign key. Types follow Django field conventions.
 
-### 1. User (staff and admin accounts)
+### 1. User (staff, admin, and customer accounts)
 
 Extends Django's `AbstractUser`.
 
@@ -176,7 +195,7 @@ Extends Django's `AbstractUser`.
 | first_name | CharField | |
 | last_name | CharField | |
 | email | EmailField | Optional |
-| role | CharField (choices) | `ADMIN` or `STAFF` |
+| role | CharField (choices) | `ADMIN` or `STAFF`; empty for customers |
 | is_active | BooleanField | Deactivate instead of deleting |
 | date_joined | DateTimeField | |
 | last_login | DateTimeField | |
@@ -191,6 +210,7 @@ Extends Django's `AbstractUser`.
 | contact_number | CharField | Used for lookup when a claim slip is lost |
 | address | TextField | Optional |
 | notes | TextField | Optional (e.g., fabric or detergent preferences) |
+| user | OneToOneField → User | Optional; the account the customer tracks orders with. Set to null if that account is deleted |
 | created_at | DateTimeField | |
 | updated_at | DateTimeField | |
 
@@ -272,6 +292,7 @@ Provides the traceable history of each order.
 ## Relationships
 
 - A **Customer** has many **Orders**; each Order belongs to one Customer.
+- A **Customer** can be linked to one **User** account, and a User to one Customer.
 - A **User** creates many **Orders**, records many **Payments**, and makes many **OrderStatusHistory** entries.
 - An **Order** has many **OrderItems**, many **OrderStatusHistory** entries, and many **Payments**.
 - Each **OrderItem** refers to one **ServiceType**; a ServiceType is used by many OrderItems.

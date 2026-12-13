@@ -2,14 +2,6 @@
 {% load laundry_tags %}
 {% block title %}Dashboard{% endblock %}
 {% block content %}
-{% if dashboard_role == 'customer' %}
-<div class="panel narrow">
-    <p class="eyebrow">Customer account</p>
-    <h1>Welcome, {{ user.first_name|default:user.username }}</h1>
-    <p class="muted">This account does not have a shop role, so it cannot open orders or customer records. If you work at the shop, ask the Admin to give you one.</p>
-    <div class="form-actions"><a class="button primary" href="{% url 'profile' %}">My profile</a></div>
-</div>
-{% else %}
 <div class="page-head">
     <div>
         <p class="eyebrow">{% if dashboard_role == 'admin' %}Admin workspace{% else %}Staff workspace{% endif %}</p>
@@ -47,5 +39,4 @@
     </table></div>
     {% else %}<div class="empty">No laundry in the shop right now.<br><a class="button" href="{% url 'order_create' %}">Create an order</a></div>{% endif %}
 </section>
-{% endif %}
 {% endblock %}

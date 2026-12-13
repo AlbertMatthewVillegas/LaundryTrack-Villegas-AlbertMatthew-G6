@@ -1,0 +1,36 @@
+{% extends 'core/base.html' %}
+{% load laundry_tags %}
+{% block title %}My orders{% endblock %}
+{% block content %}
+<div class="page-head">
+    <div>
+        <p class="eyebrow">Customer account</p>
+        <h1>Welcome, {{ customer.first_name|default:user.first_name|default:user.username }}</h1>
+    </div>
+</div>
+{% if not customer %}
+<div class="panel narrow">
+    <h2>See your laundry here</h2>
+    <p>Your account is not linked to your orders yet. Next time you are at the counter, ask the staff to link your username: <strong>{{ user.username }}</strong></p>
+    <div class="form-actions"><a class="button" href="{% url 'profile' %}">My profile</a></div>
+</div>
+{% else %}
+{% for order in ready_orders %}
+<section class="panel pickup">
+    <h2>Your laundry is ready for pickup</h2>
+    <p>Order <a class="ticket" href="{% url 'my_order_detail' order.pk %}">{{ order.order_number }}</a> has been ready since {{ order.ready_since|date:"D, M j, g:i A" }}. {% if order.balance > 0 %}Please bring your receipt and <strong>{{ order.balance|peso }}</strong> to pay the balance.{% else %}It is fully paid, so just bring your receipt.{% endif %}</p>
+</section>
+{% endfor %}
+<section class="panel flush">
+    <h2>In progress</h2>
+    {% if open_orders %}{% include 'orders/_my_order_table.html' with orders=open_orders %}{% else %}<p class="empty">No laundry in progress.</p>{% endif %}
+</section>
+{% if past_page.object_list %}
+<section class="panel flush">
+    <h2>Past orders</h2>
+    {% include 'orders/_my_order_table.html' with orders=past_page past=True %}
+</section>
+{% include 'core/_pagination.html' with page=past_page %}
+{% endif %}
+{% endif %}
+{% endblock %}

@@ -4,6 +4,7 @@ from django.db import transaction
 from django.utils import timezone
 
 from .models import Order
+from .notifications import notify_if_ready
 
 
 @transaction.atomic
@@ -66,6 +67,7 @@ def _set_status(order, new_status, user, remarks, **changes):
         changed_by=user,
         remarks=remarks,
     )
+    notify_if_ready(order)
 
 
 @transaction.atomic
@@ -90,4 +92,5 @@ def save_order_record(form, formset, user):
             changed_by=user,
             remarks='Changed in the database admin' if old_status else '',
         )
+        notify_if_ready(order)
     return order

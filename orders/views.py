@@ -1,4 +1,5 @@
 from django.contrib import messages
+from django.contrib.auth.decorators import login_required
 from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.db.models import ProtectedError
@@ -116,17 +117,12 @@ def _get_order(order_id):
 def render_order(request, order, status=200, **forms):
     balance = order.remaining_balance
     history = order.status_history.select_related('changed_by')
-    reached = Order.Status.values.index(order.status)
     context = {
         'order': order,
         'items': order.items.select_related('service'),
         'payments': order.payments.select_related('received_by'),
         'history': history,
         'balance': balance,
-        'steps': [
-            {'label': label, 'done': index < reached, 'current': index == reached}
-            for index, (_, label) in enumerate(Order.Status.choices)
-        ],
         'status_form': StatusForm(order=order),
         'payment_form': PaymentForm(initial={'amount_paid': balance}),
     }
@@ -186,6 +182,16 @@ def order_receipt(request, order_id):
     )
 
 
+def _say_who_was_told(request, customer):
+    if customer.user:
+        messages.success(request, f'{customer} now has a pickup notice in their account.')
+    else:
+        messages.warning(
+            request,
+            f'{customer} has no online account. Contact them at {customer.contact_number}.',
+        )
+
+
 @staff_required
 @require_POST
 def order_update_status(request, order_id):
@@ -200,6 +206,8 @@ def order_update_status(request, order_id):
             messages.error(request, ' '.join(error.messages))
         else:
             messages.success(request, f'Status changed to {order.get_status_display()}.')
+            if order.status == Order.Status.READY_FOR_PICKUP:
+                _say_who_was_told(request, order.customer)
     else:
         messages.error(request, 'Choose a different status. This order may have just changed.')
     return redirect('order_detail', order.pk)
@@ -246,3 +254,21 @@ def unpaid_orders(request):
         Order.objects.unpaid().with_balance().select_related('customer').order_by('date_received')
     )
     return render(request, 'orders/unpaid_orders.html', {'page': paginate(request, orders)})
+
+
+@login_required
+def my_order_detail(request, order_id):
+    """A customer's read-only view of their own order. Anyone else's order is not found."""
+    order = get_object_or_404(Order.objects.belonging_to(request.user), pk=order_id)
+    return render(
+        request,
+        'orders/my_order_detail.html',
+        {
+            'order': order,
+            'items': order.items.select_related('service'),
+            'payments': order.payments.order_by('payment_date'),
+            'history': order.status_history.all(),
+            'paid': order.amount_paid,
+            'balance': order.remaining_balance,
+        },
+    )

@@ -7,7 +7,6 @@ from django.utils.text import capfirst
 
 from accounts.forms import StaffAccountCreateForm
 from accounts.models import User, UserProfile
-from customers.forms import CustomerForm
 from customers.models import Customer
 from orders.forms import OrderItemFormSet, default_due_date
 from orders.models import Order, OrderStatusHistory
@@ -16,6 +15,7 @@ from payments.models import Payment
 from services.models import ServiceType
 
 from .forms import (
+    CustomerRecordForm,
     OrderRecordForm,
     PaymentRecordForm,
     ServiceTypeRecordForm,
@@ -163,10 +163,11 @@ class UserProfileTable(Table):
 class CustomerTable(Table):
     slug = 'customers'
     model = Customer
-    form = CustomerForm
+    form = CustomerRecordForm
     title, singular = 'Customers', 'customer'
     description = 'People who bring in laundry'
-    columns = ('last_name', 'first_name', 'contact_number', 'updated_at')
+    columns = ('last_name', 'first_name', 'contact_number', 'user', 'updated_at')
+    related = ('user',)
     computed = ('customer_id', 'created_at', 'updated_at')
     search_hint = 'Name or contact number'
 

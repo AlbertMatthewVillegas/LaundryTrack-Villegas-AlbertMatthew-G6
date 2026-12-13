@@ -5,6 +5,7 @@ from django.db.models import BooleanField
 
 from accounts.forms import OptionalUniqueEmailMixin
 from accounts.models import UserProfile
+from customers.forms import CustomerForm
 from customers.models import Customer
 from orders.forms import CustomerChoiceField
 from orders.models import Order, OrderStatusHistory
@@ -41,6 +42,12 @@ class UserProfileRecordForm(forms.ModelForm):
     class Meta:
         model = UserProfile
         fields = ('user', 'contact_number')
+
+
+class CustomerRecordForm(CustomerForm):
+    class Meta(CustomerForm.Meta):
+        fields = (*CustomerForm.Meta.fields, 'user')
+        help_texts = {'user': 'Can track this customer\'s orders. Check who they are first.'}
 
 
 class ServiceTypeRecordForm(ServiceTypeForm):

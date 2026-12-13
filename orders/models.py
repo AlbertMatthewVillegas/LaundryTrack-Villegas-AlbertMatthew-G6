@@ -31,6 +31,10 @@ class OrderQuerySet(models.QuerySet):
             )
         return self.filter(Q(order_number__icontains=text.strip()) | by_name)
 
+    def belonging_to(self, user):
+        """Orders a customer may see: those of the customer record linked to their account."""
+        return self.filter(customer__user=user)
+
     def overdue(self):
         return self.filter(due_date__lt=timezone.now()).exclude(status=Order.Status.CLAIMED)
 
@@ -147,6 +151,15 @@ class Order(models.Model):
     @property
     def is_claimed(self):
         return self.status == self.Status.CLAIMED
+
+    @property
+    def steps(self):
+        """Every status in order, for the progress track."""
+        reached = self.Status.values.index(self.status)
+        return [
+            {'label': label, 'done': index < reached, 'current': index == reached}
+            for index, label in enumerate(self.Status.labels)
+        ]
 
     def lock_prices(self):
         """Remember the prices this order was created with while it is being edited."""

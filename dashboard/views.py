@@ -5,6 +5,8 @@ from django.utils import timezone
 
 from accounts.roles import get_dashboard_url, is_shop_admin, is_shop_staff
 from core.money import ZERO
+from core.pagination import paginate
+from customers.models import Customer
 from orders.models import Order
 from payments.models import Payment
 
@@ -52,7 +54,23 @@ def staff_dashboard(request):
 
 @login_required
 def customer_dashboard(request):
-    """Landing page for accounts without a role. They cannot open shop records."""
+    """A customer's own orders, once staff link their account to their customer record."""
     if is_shop_staff(request.user):
         return redirect(get_dashboard_url(request.user))
-    return render(request, 'dashboard/dashboard.html', {'dashboard_role': 'customer'})
+    orders = Order.objects.belonging_to(request.user).with_balance().with_ready_since()
+    ready = Order.Status.READY_FOR_PICKUP
+    return render(
+        request,
+        'dashboard/customer_dashboard.html',
+        {
+            'customer': Customer.objects.filter(user=request.user).first(),
+            'ready_orders': orders.filter(status=ready).order_by('ready_since'),
+            'open_orders': orders.exclude(status__in=(ready, Order.Status.CLAIMED)).order_by(
+                'due_date'
+            ),
+            'past_page': paginate(
+                request,
+                orders.filter(status=Order.Status.CLAIMED).order_by('-date_claimed', '-pk'),
+            ),
+        },
+    )

@@ -14,7 +14,7 @@
         <a class="brand" href="{% url 'dashboard' %}">LaundryTrack</a>
         {% url 'admin:index' as admin_url %}
         <nav aria-label="Main">
-            <a href="{% url 'dashboard' %}"{% if '-dashboard/' in path %} aria-current="page"{% endif %}>Dashboard</a>
+            <a href="{% url 'dashboard' %}"{% if '-dashboard/' in path or '/my-orders/' in path %} aria-current="page"{% endif %}>{% if is_shop_staff %}Dashboard{% else %}My orders{% if ready_count %} <span class="count" aria-label="{{ ready_count }} ready for pickup">{{ ready_count }}</span>{% endif %}{% endif %}</a>
             {% if is_shop_staff %}
                 {% url 'order_list' as orders_url %}
                 {% url 'unpaid_orders' as unpaid_url %}
