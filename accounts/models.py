@@ -32,13 +32,6 @@ class User(AbstractUser):
     def has_full_access(self):
         return self.is_active and (self.is_superuser or self.role == self.Role.ADMIN)
 
-    # Django admin asks these before it shows or saves a record.
-    def has_perm(self, perm, obj=None):
-        return self.has_full_access or super().has_perm(perm, obj)
-
-    def has_module_perms(self, app_label):
-        return self.has_full_access or super().has_module_perms(app_label)
-
 
 class UserProfile(models.Model):
     user = models.OneToOneField(

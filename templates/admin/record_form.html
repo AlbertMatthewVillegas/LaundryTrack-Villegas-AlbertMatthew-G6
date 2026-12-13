@@ -1,0 +1,55 @@
+{% extends 'core/base.html' %}
+{% load static %}
+{% block content %}
+<div class="page-head">
+    <div>
+        <p class="eyebrow"><a href="{% url 'admin:index' %}">Database admin</a> / <a href="{% url 'admin:record_list' table.slug %}">{{ table.title }}</a></p>
+        <h1>{{ title }}</h1>
+    </div>
+    {% if record %}<div class="actions">
+        {% for label, url in links %}<a class="button" href="{{ url }}">{{ label }}</a>{% endfor %}
+        {% if can_delete %}<a class="button danger" href="{% url 'admin:record_delete' table.slug record.pk %}">Delete</a>{% endif %}
+    </div>{% endif %}
+</div>
+{% if facts %}
+<div class="panel"><dl class="facts">
+    {% for cell in facts %}<div><dt>{{ cell.label }}</dt><dd>{% include 'admin/_value.html' %}</dd></div>{% endfor %}
+</dl></div>
+{% endif %}
+<form method="post" novalidate>
+    {% csrf_token %}
+    {% if form.errors or formset.total_error_count %}
+        <div class="message error" role="alert">The record was not saved. {{ form.non_field_errors|join:" " }} {{ formset.non_form_errors|join:" " }} {% if not form.non_field_errors and not formset.non_form_errors %}Fix the marked fields and try again.{% endif %}</div>
+    {% endif %}
+    <div class="panel"><div class="fields two">
+        {% for field in form %}
+            {% if formset and field.name == 'customer' %}
+            <div class="fields">
+                <div class="field js-only" hidden><label for="customer-filter">Find customer</label><input id="customer-filter" type="search" autocomplete="off" placeholder="Type a name or number"></div>
+                {% include 'core/_field.html' %}
+            </div>
+            {% else %}{% include 'core/_field.html' %}{% endif %}
+        {% endfor %}
+    </div></div>
+    {% if formset %}
+    <div class="panel">
+        <h2>Order items</h2>
+        {{ formset.management_form }}
+        <div id="items">{% for item in formset %}{% include 'orders/_item_row.html' %}{% endfor %}</div>
+        <div class="order-total">
+            <button id="add-item" class="button js-only" type="button" hidden style="margin-right: auto">Add another service</button>
+            <span class="muted">Total <output id="order-weight" style="font-size: inherit; font-weight: 400"></output></span>
+            <output id="order-total"></output>
+        </div>
+        {% if record %}<p class="muted small" style="margin-top: 12px">Services already on this order keep their original price.</p>{% endif %}
+    </div>
+    {% endif %}
+    <div class="form-actions" style="margin-bottom: 20px">
+        <button class="button primary" type="submit">{% if record %}Save changes{% else %}Add {{ table.singular }}{% endif %}</button>
+        <a class="button" href="{% url 'admin:record_list' table.slug %}">Cancel</a>
+    </div>
+</form>
+{% if changes %}<section class="panel flush"><h2>Changes made here</h2>{% include 'admin/_changes.html' %}</section>{% endif %}
+{% if formset %}<template id="item-template">{% include 'orders/_item_row.html' with item=formset.empty_form %}</template>{% endif %}
+{% endblock %}
+{% block scripts %}{% if formset %}{{ prices|json_script:"service-prices" }}<script src="{% static 'orders/order_form.js' %}"></script>{% endif %}{% endblock %}

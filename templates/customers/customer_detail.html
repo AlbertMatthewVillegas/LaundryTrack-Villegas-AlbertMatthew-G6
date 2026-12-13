@@ -18,6 +18,23 @@
         <div><dt>Customer since</dt><dd>{{ customer.created_at|date:"M j, Y" }}</dd></div>
     </dl>
 </div>
+<section class="panel">
+    <h2>Online account</h2>
+    {% if customer.user %}
+    <p><strong>{{ customer.user.username }}</strong> can track these orders and gets a notice when one is ready for pickup.</p>
+    <form method="post" action="{% url 'customer_account_unlink' customer.pk %}">
+        {% csrf_token %}
+        <div class="form-actions"><button class="button" type="submit">Unlink account</button></div>
+    </form>
+    {% else %}
+    <p class="muted">Link the account {{ customer.first_name }} registered, so they can track their orders and get pickup notices. Check that you are talking to {{ customer.first_name }} first, because the account will show every order on this page.</p>
+    <form method="post" action="{% url 'customer_account_link' customer.pk %}" class="narrow" novalidate>
+        {% csrf_token %}
+        <div class="fields" style="margin-top: 16px">{% for field in link_form %}{% include 'core/_field.html' %}{% endfor %}</div>
+        <div class="form-actions"><button class="button primary" type="submit">Link account</button></div>
+    </form>
+    {% endif %}
+</section>
 {% if unpaid_orders %}
 <section class="panel flush">
     <h2>Unpaid orders: {{ balance_owed|peso }} owed</h2>

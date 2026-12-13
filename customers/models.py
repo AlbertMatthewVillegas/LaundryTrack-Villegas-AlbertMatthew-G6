@@ -1,3 +1,4 @@
+from django.conf import settings
 from django.db import models
 from django.db.models import F, Q, Value
 from django.db.models.functions import Replace
@@ -31,6 +32,16 @@ class Customer(models.Model):
     contact_number = models.CharField(max_length=30)
     address = models.TextField(blank=True)
     notes = models.TextField(blank=True)
+    # The account this person tracks their orders with. Staff link it, after checking who they are.
+    user = models.OneToOneField(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        related_name='customer',
+        limit_choices_to={'role__isnull': True, 'is_superuser': False},
+        verbose_name='online account',
+        null=True,
+        blank=True,
+    )
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 

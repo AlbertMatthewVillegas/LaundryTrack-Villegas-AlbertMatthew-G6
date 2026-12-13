@@ -1,0 +1,22 @@
+{% extends 'core/base.html' %}
+{% block title %}Database admin{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Database admin</h1><p class="muted">Add, edit, and delete records directly. For daily work, use the Orders and Customers pages.</p></div></div>
+<div class="panel flush"><h2>Tables</h2><div class="table-wrap"><table>
+    <thead><tr><th scope="col">Table</th><th scope="col">Contents</th><th scope="col" class="num">Records</th><th scope="col">Actions</th></tr></thead>
+    <tbody>
+    {% for row in tables %}
+        <tr>
+            <td><a href="{% url 'admin:record_list' row.table.slug %}"><strong>{{ row.table.title }}</strong></a></td>
+            <td>{{ row.table.description }}</td>
+            <td class="num">{{ row.count }}</td>
+            <td><a href="{% url 'admin:record_add' row.table.slug %}" aria-label="Add {{ row.table.singular }}">Add</a></td>
+        </tr>
+    {% endfor %}
+    </tbody>
+</table></div></div>
+<section class="panel flush">
+    <h2>Recent changes</h2>
+    {% if changes %}{% include 'admin/_changes.html' with show_record=True %}{% else %}<p class="empty">Nothing has been changed here yet.</p>{% endif %}
+</section>
+{% endblock %}

@@ -1,0 +1,47 @@
+{% extends 'core/base.html' %}
+{% load laundry_tags %}
+{% block title %}{{ order.order_number }}{% endblock %}
+{% block content %}
+<div class="page-head">
+    <h1 class="ticket" style="font-size: 25px">{{ order.order_number }}</h1>
+    <a class="button" href="{% url 'customer_dashboard' %}">Back to my orders</a>
+</div>
+{% if order.status == 'READY_FOR_PICKUP' %}
+<section class="panel pickup">
+    <h2>Your laundry is ready for pickup</h2>
+    <p>{% if balance > 0 %}Please bring your receipt and <strong>{{ balance|peso }}</strong> to pay the balance.{% else %}It is fully paid, so just bring your receipt.{% endif %}</p>
+</section>
+{% endif %}
+{% include 'orders/_track.html' %}
+<div class="columns">
+<div>
+    {% include 'orders/_items.html' %}
+    <section class="panel">
+        <dl class="facts">
+            <div><dt>Received</dt><dd>{{ order.date_received|date:"M j, Y g:i A" }}</dd></div>
+            <div><dt>Due</dt><dd>{{ order.due_date|date:"M j, Y g:i A" }}</dd></div>
+            {% if order.is_claimed %}
+                <div><dt>Claimed</dt><dd>{{ order.date_claimed|date:"M j, Y g:i A" }}</dd></div>
+                <div><dt>Picked up by</dt><dd>{{ order.claimed_by_name|default:"Not recorded" }}</dd></div>
+            {% endif %}
+        </dl>
+    </section>
+</div>
+<div>
+    <section class="panel">
+        <h2>Payment <span class="badge {{ order.payment_status|lower }}">{{ order.get_payment_status_display }}</span></h2>
+        <dl class="sums">
+            <dt>Total</dt><dd class="money">{{ order.total_amount|peso }}</dd>
+            {% for payment in payments %}<dt>Paid {{ payment.payment_date|date:"M j" }}, {{ payment.get_payment_method_display }}</dt><dd class="money">{{ payment.amount_paid|peso }}</dd>{% empty %}<dt>Paid</dt><dd class="money">{{ paid|peso }}</dd>{% endfor %}
+            <dt class="balance">Balance</dt><dd class="money balance">{{ balance|peso }}</dd>
+        </dl>
+    </section>
+    <section class="panel">
+        <h2>Updates</h2>
+        <ol class="log">
+        {% for entry in history %}<li><strong>{{ entry.get_new_status_display }}</strong><div class="muted small">{{ entry.changed_at|date:"M j, Y g:i A" }}</div></li>{% endfor %}
+        </ol>
+    </section>
+</div>
+</div>
+{% endblock %}

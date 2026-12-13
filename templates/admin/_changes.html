@@ -1,0 +1,14 @@
+<div class="table-wrap"><table>
+    <thead><tr><th scope="col">When</th><th scope="col">Who</th><th scope="col">Action</th>{% if show_record %}<th scope="col">Record</th>{% endif %}<th scope="col">Fields changed</th></tr></thead>
+    <tbody>
+    {% for change in changes %}
+        <tr>
+            <td class="date">{{ change.action_time|date:"M j, Y, g:i A" }}</td>
+            <td>{{ change.user }}</td>
+            <td>{% if change.is_addition %}Added{% elif change.is_deletion %}Deleted{% else %}Changed{% endif %}</td>
+            {% if show_record %}<td>{{ change.object_repr }} <span class="muted small">{{ change.content_type.name }}</span></td>{% endif %}
+            <td>{{ change.get_change_message|default:"–" }}</td>
+        </tr>
+    {% endfor %}
+    </tbody>
+</table></div>

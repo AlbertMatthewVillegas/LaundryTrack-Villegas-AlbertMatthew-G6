@@ -12,17 +12,18 @@
 <div class="shell">
     <aside class="sidebar">
         <a class="brand" href="{% url 'dashboard' %}">LaundryTrack</a>
+        {% url 'admin:index' as admin_url %}
         <nav aria-label="Main">
-            <a href="{% url 'dashboard' %}"{% if '-dashboard/' in path %} aria-current="page"{% endif %}>Dashboard</a>
+            <a href="{% url 'dashboard' %}"{% if '-dashboard/' in path or '/my-orders/' in path %} aria-current="page"{% endif %}>{% if is_shop_staff %}Dashboard{% else %}My orders{% if ready_count %} <span class="count" aria-label="{{ ready_count }} ready for pickup">{{ ready_count }}</span>{% endif %}{% endif %}</a>
             {% if is_shop_staff %}
                 {% url 'order_list' as orders_url %}
                 {% url 'unpaid_orders' as unpaid_url %}
                 {% url 'customer_list' as customers_url %}
                 {% url 'service_list' as services_url %}
-                <a href="{{ orders_url }}"{% if orders_url in path and path != unpaid_url %} aria-current="page"{% endif %}>Orders</a>
+                <a href="{{ orders_url }}"{% if orders_url in path and path != unpaid_url and admin_url not in path %} aria-current="page"{% endif %}>Orders</a>
                 <a href="{{ unpaid_url }}"{% if path == unpaid_url %} aria-current="page"{% endif %}>Unpaid orders</a>
-                <a href="{{ customers_url }}"{% if customers_url in path %} aria-current="page"{% endif %}>Customers</a>
-                <a href="{{ services_url }}"{% if services_url in path %} aria-current="page"{% endif %}>Services and prices</a>
+                <a href="{{ customers_url }}"{% if customers_url in path and admin_url not in path %} aria-current="page"{% endif %}>Customers</a>
+                <a href="{{ services_url }}"{% if services_url in path and admin_url not in path %} aria-current="page"{% endif %}>Services and prices</a>
             {% endif %}
             {% if is_shop_admin %}
                 {% url 'daily_sales_report' as daily_url %}
@@ -39,7 +40,7 @@
                 <a href="{{ workload_url }}"{% if path == workload_url %} aria-current="page"{% endif %}>Workload</a>
                 <span class="nav-label">Shop</span>
                 <a href="{{ accounts_url }}"{% if accounts_url in path %} aria-current="page"{% endif %}>Staff accounts</a>
-                <a href="{% url 'admin:index' %}">Database admin</a>
+                <a href="{{ admin_url }}"{% if admin_url in path %} aria-current="page"{% endif %}>Database admin</a>
             {% endif %}
         </nav>
         <div class="account">

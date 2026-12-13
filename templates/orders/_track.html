@@ -1,0 +1,3 @@
+<ol class="track" aria-label="Order status">
+    {% for step in order.steps %}<li class="{% if step.done %}done{% elif step.current %}current{% endif %}"{% if step.current %} aria-current="step"{% endif %}>{{ step.label }}</li>{% endfor %}
+</ol>

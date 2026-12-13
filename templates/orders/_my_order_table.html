@@ -1,0 +1,15 @@
+{% load laundry_tags %}
+<div class="table-wrap"><table>
+    <thead><tr><th scope="col">Order</th>{% if not past %}<th scope="col">Status</th>{% endif %}<th scope="col">{% if past %}Picked up{% else %}Due{% endif %}</th><th scope="col" class="num">Total</th><th scope="col" class="num">Balance</th></tr></thead>
+    <tbody>
+    {% for order in orders %}
+        <tr>
+            <td><a class="ticket" href="{% url 'my_order_detail' order.pk %}">{{ order.order_number }}</a></td>
+            {% if not past %}<td><span class="badge {{ order.status|lower }}">{{ order.get_status_display }}</span></td>{% endif %}
+            <td class="date">{% if past %}{{ order.date_claimed|date:"M j, Y" }}{% else %}{{ order.due_date|date:"D, M j, g:i A" }}{% endif %}</td>
+            <td class="num">{{ order.total_amount|peso }}</td>
+            <td class="num">{{ order.balance|peso }}</td>
+        </tr>
+    {% endfor %}
+    </tbody>
+</table></div>

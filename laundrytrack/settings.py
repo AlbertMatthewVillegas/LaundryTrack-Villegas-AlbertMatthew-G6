@@ -45,7 +45,8 @@ ALLOWED_HOSTS = env_list('ALLOWED_HOSTS')
 # Application definition
 
 INSTALLED_APPS = [
-    'admin.apps.AdminConfig',  # Replaces django.contrib.admin
+    # Only for its change log table, which migrations also depend on. Its pages are not served.
+    'django.contrib.admin.apps.SimpleAdminConfig',
     'django.contrib.auth',
     'django.contrib.contenttypes',
     'django.contrib.sessions',
@@ -59,6 +60,7 @@ INSTALLED_APPS = [
     'payments.apps.PaymentsConfig',
     'reports.apps.ReportsConfig',
     'dashboard.apps.DashboardConfig',
+    'admin.apps.AdminConfig',
 ]
 
 MIDDLEWARE = [
@@ -84,6 +86,7 @@ TEMPLATES = [
                 'django.contrib.auth.context_processors.auth',
                 'django.contrib.messages.context_processors.messages',
                 'accounts.roles.roles',
+                'orders.notifications.pickup_notices',
             ],
         },
     },
@@ -160,13 +163,24 @@ SESSION_SAVE_EVERY_REQUEST = True
 # Email
 # https://docs.djangoproject.com/en/6.1/topics/email/#topic-email-configuration
 
-# LaundryTrack sends no email. In development, anything sent is printed to the terminal.
-if DEBUG:
-    MAILERS = {
-        'default': {
-            'BACKEND': 'django.core.mail.backends.console.EmailBackend',
+# Customers are emailed when their laundry is ready. Without EMAIL_HOST, development prints the
+# email to the terminal and a server sends none. The notice in the customer's account always shows.
+DEFAULT_FROM_EMAIL = os.environ.get('EMAIL_FROM') or 'LaundryTrack <noreply@localhost>'
+MAILERS = {}
+if os.environ.get('EMAIL_HOST'):
+    MAILERS['default'] = {
+        'BACKEND': 'django.core.mail.backends.smtp.EmailBackend',
+        'OPTIONS': {
+            'host': os.environ['EMAIL_HOST'],
+            'port': int(os.environ.get('EMAIL_PORT') or 587),
+            'username': os.environ.get('EMAIL_USER', ''),
+            'password': os.environ.get('EMAIL_PASSWORD', ''),
+            'use_tls': True,
+            'timeout': 10,
         },
     }
+elif DEBUG:
+    MAILERS['default'] = {'BACKEND': 'django.core.mail.backends.console.EmailBackend'}
 
 
 # Production

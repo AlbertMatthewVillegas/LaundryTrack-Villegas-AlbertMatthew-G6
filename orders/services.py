@@ -4,6 +4,7 @@ from django.db import transaction
 from django.utils import timezone
 
 from .models import Order
+from .notifications import notify_if_ready
 
 
 @transaction.atomic
@@ -66,3 +67,30 @@ def _set_status(order, new_status, user, remarks, **changes):
         changed_by=user,
         remarks=remarks,
     )
+    notify_if_ready(order)
+
+
+@transaction.atomic
+def save_order_record(form, formset, user):
+    """Save an order from the database admin, which may set any status, even after claiming.
+
+    Claim details and the status history are kept in step with the status.
+    """
+    order = form.instance
+    old_status = None if order._state.adding else form.initial['status']
+    if not order.is_claimed:
+        order.date_claimed = None
+        order.claimed_by_name = ''
+    elif not order.date_claimed:
+        order.date_claimed = timezone.now()
+    form.save()
+    formset.save()
+    if order.status != old_status:
+        order.status_history.create(
+            old_status=old_status,
+            new_status=order.status,
+            changed_by=user,
+            remarks='Changed in the database admin' if old_status else '',
+        )
+        notify_if_ready(order)
+    return order
